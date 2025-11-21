@@ -1,10 +1,16 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_ENDPOINTS } from '../config/api.js'
+import UserForm from '../components/UserForm.jsx'
+import { doc, setDoc, updateDoc, deleteDoc, getDoc, Timestamp, collection } from 'firebase/firestore'
+import { db } from '../../firebase.js'
 
 function Users() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [editingUser, setEditingUser] = useState(null)
+  const [deleteConfirm, setDeleteConfirm] = useState(null)
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -86,12 +92,102 @@ function Users() {
     }
   }
 
+  const handleCreate = () => {
+    setEditingUser(null)
+    setShowForm(true)
+  }
+
+  const handleEdit = (user) => {
+    setEditingUser(user)
+    setShowForm(true)
+  }
+
+  const handleSave = async (formData) => {
+    try {
+      if (editingUser) {
+        // Update existing user directly in Firestore
+        const userRef = doc(db, 'users', editingUser.id)
+        
+        // Check if user exists
+        const userSnap = await getDoc(userRef)
+        if (!userSnap.exists()) {
+          throw new Error('User not found')
+        }
+
+        // Prepare update data
+        const updateData = {
+          displayName: formData.displayName,
+          email: formData.email,
+          phoneNumber: formData.phoneNumber || '',
+          role: formData.role || 'farmer',
+          updatedAt: Timestamp.now()
+        }
+
+        // Update the user directly in Firestore
+        await updateDoc(userRef, updateData)
+
+        // Refresh users list
+        await fetchUsers()
+      } else {
+        // Create new user directly in Firestore
+        const now = Timestamp.now()
+        
+        // Create user document with timestamps
+        const newUser = {
+          displayName: formData.displayName,
+          email: formData.email,
+          phoneNumber: formData.phoneNumber || '',
+          role: formData.role || 'farmer',
+          createdAt: now,
+          updatedAt: now
+        }
+        
+        // Generate a new document reference
+        const usersRef = collection(db, 'users')
+        const newUserRef = doc(usersRef)
+        
+        await setDoc(newUserRef, newUser)
+
+        // Refresh users list
+        await fetchUsers()
+      }
+    } catch (err) {
+      throw err
+    }
+  }
+
+  const handleDelete = async (userId) => {
+    try {
+      const userRef = doc(db, 'users', userId)
+      
+      // Check if user exists
+      const userSnap = await getDoc(userRef)
+      if (!userSnap.exists()) {
+        throw new Error('User not found')
+      }
+
+      // Delete the user directly from Firestore
+      await deleteDoc(userRef)
+
+      // Refresh users list
+      await fetchUsers()
+      setDeleteConfirm(null)
+    } catch (err) {
+      console.error('Error deleting user:', err)
+      alert(err.message || 'Failed to delete user')
+    }
+  }
+
   if (loading) {
     return (
       <div>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Users</h1>
-          <button className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md">
+          <button
+            type="button"
+            onClick={handleCreate}
+            className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md"
+          >
             + Add User
           </button>
         </div>
@@ -110,7 +206,11 @@ function Users() {
       <div>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Users</h1>
-          <button className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md">
+          <button
+            type="button"
+            onClick={handleCreate}
+            className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md"
+          >
             + Add User
           </button>
         </div>
@@ -123,9 +223,59 @@ function Users() {
 
   return (
     <div>
+      {showForm && (
+        <UserForm
+          user={editingUser}
+          onClose={() => {
+            setShowForm(false)
+            setEditingUser(null)
+          }}
+          onSave={handleSave}
+        />
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Confirm Delete</h3>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to delete <strong>{deleteConfirm.displayName || deleteConfirm.email}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex items-center justify-end space-x-4">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setDeleteConfirm(null)
+                }}
+                className="px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  handleDelete(deleteConfirm.id)
+                }}
+                className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold text-gray-800">Users ({users.length})</h1>
-        <button className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md">
+        <button
+          type="button"
+          onClick={handleCreate}
+          className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md"
+        >
           + Add User
         </button>
       </div>
@@ -145,7 +295,6 @@ function Users() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UID</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Updated At</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -175,11 +324,6 @@ function Users() {
                         {user.role || 'N/A'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-500 font-mono truncate max-w-xs">
-                        {user.uid || user.id || 'N/A'}
-                      </div>
-                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-500">{formatDate(user.createdAt)}</div>
                     </td>
@@ -187,8 +331,20 @@ function Users() {
                       <div className="text-sm text-gray-500">{formatDate(user.updatedAt)}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-orange-600 hover:text-orange-900 mr-4">Edit</button>
-                      <button className="text-red-600 hover:text-red-900">Delete</button>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(user)}
+                        className="text-orange-600 hover:text-orange-900 mr-4"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirm(user)}
+                        className="text-red-600 hover:text-red-900"
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}

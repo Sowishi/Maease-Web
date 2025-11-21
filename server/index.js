@@ -60,6 +60,135 @@ app.get('/api/users', async (req, res) => {
   }
 })
 
+// Create a new user
+app.post('/api/users', async (req, res) => {
+  try {
+    const userData = req.body
+    const now = Timestamp.now()
+    
+    // Validate required fields
+    if (!userData.displayName || !userData.email) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields: displayName and email are required'
+      })
+    }
+    
+    // Create user document with timestamps
+    const newUser = {
+      displayName: userData.displayName,
+      email: userData.email,
+      phoneNumber: userData.phoneNumber || '',
+      role: userData.role || 'farmer',
+      createdAt: now,
+      updatedAt: now
+    }
+    
+    // Generate a new document reference
+    const usersRef = collection(db, 'users')
+    const newUserRef = doc(usersRef)
+    
+    await setDoc(newUserRef, newUser)
+    
+    res.status(201).json({
+      success: true,
+      data: {
+        id: newUserRef.id,
+        ...convertTimestamps(newUser)
+      },
+      message: 'User created successfully'
+    })
+  } catch (error) {
+    console.error('Error creating user:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create user',
+      message: error.message
+    })
+  }
+})
+
+// Update a user
+app.post('/api/users/update/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    const userData = req.body
+    
+    const userRef = doc(db, 'users', id)
+    const userSnap = await getDoc(userRef)
+    
+    if (!userSnap.exists()) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      })
+    }
+    
+    // Prepare update data
+    const updateData = {
+      updatedAt: Timestamp.now()
+    }
+    
+    // Only update fields that are provided
+    if (userData.displayName !== undefined) updateData.displayName = userData.displayName
+    if (userData.email !== undefined) updateData.email = userData.email
+    if (userData.phoneNumber !== undefined) updateData.phoneNumber = userData.phoneNumber
+    if (userData.role !== undefined) updateData.role = userData.role
+    
+    await updateDoc(userRef, updateData)
+    
+    // Fetch updated user
+    const updatedSnap = await getDoc(userRef)
+    const updatedData = updatedSnap.data()
+    
+    res.json({
+      success: true,
+      data: {
+        id: updatedSnap.id,
+        ...convertTimestamps(updatedData)
+      },
+      message: 'User updated successfully'
+    })
+  } catch (error) {
+    console.error('Error updating user:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update user',
+      message: error.message
+    })
+  }
+})
+
+// Delete a user
+app.post('/api/users/delete/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    const userRef = doc(db, 'users', id)
+    const userSnap = await getDoc(userRef)
+    
+    if (!userSnap.exists()) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      })
+    }
+    
+    await deleteDoc(userRef)
+    
+    res.json({
+      success: true,
+      message: 'User deleted successfully'
+    })
+  } catch (error) {
+    console.error('Error deleting user:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete user',
+      message: error.message
+    })
+  }
+})
+
 // Get all products
 app.get('/api/products', async (req, res) => {
   try {
