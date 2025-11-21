@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_ENDPOINTS } from '../config/api.js'
 import { Link } from 'react-router-dom'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 function DashboardHome() {
   const [dashboardData, setDashboardData] = useState({
@@ -199,6 +200,56 @@ function DashboardHome() {
     return 'Good Evening'
   }
 
+  // Prepare chart data - Revenue over last 7 days
+  const prepareChartData = () => {
+    const orders = dashboardData.orders || []
+    const today = new Date()
+    const last7Days = []
+    
+    // Create array of last 7 days
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today)
+      date.setDate(date.getDate() - i)
+      date.setHours(0, 0, 0, 0)
+      
+      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      last7Days.push({
+        date: dateStr,
+        revenue: 0,
+        orders: 0
+      })
+    }
+    
+    // Calculate revenue and orders for each day
+    orders.forEach(order => {
+      let orderDate
+      if (order.createdAt?.toDate) {
+        orderDate = order.createdAt.toDate()
+      } else if (order.createdAt?.seconds) {
+        orderDate = new Date(order.createdAt.seconds * 1000)
+      } else if (order.createdAt) {
+        orderDate = new Date(order.createdAt)
+      } else {
+        return
+      }
+      
+      orderDate.setHours(0, 0, 0, 0)
+      const daysDiff = Math.floor((today - orderDate) / (1000 * 60 * 60 * 24))
+      
+      if (daysDiff >= 0 && daysDiff <= 6) {
+        const index = 6 - daysDiff
+        if (last7Days[index]) {
+          last7Days[index].revenue += order.orderSummary?.totalAmount || 0
+          last7Days[index].orders += 1
+        }
+      }
+    })
+    
+    return last7Days
+  }
+
+  const chartData = prepareChartData()
+
   return (
     <div>
       <div className="mb-6">
@@ -257,6 +308,76 @@ function DashboardHome() {
               <div className="text-4xl">📦</div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Revenue Trend Chart */}
+      {stats && (
+        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+          <h2 className="text-xl font-semibold text-gray-800 mb-6">Revenue Trend (Last 7 Days)</h2>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart
+              data={chartData}
+              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <XAxis 
+                dataKey="date" 
+                stroke="#6b7280"
+                style={{ fontSize: '12px' }}
+              />
+              <YAxis 
+                stroke="#6b7280"
+                style={{ fontSize: '12px' }}
+                tickFormatter={(value) => `₱${value.toLocaleString()}`}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#fff', 
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                }}
+                formatter={(value, name) => {
+                  if (name === 'revenue') {
+                    return [`₱${value.toLocaleString()}`, 'Revenue']
+                  }
+                  return [value, 'Orders']
+                }}
+              />
+              <Legend 
+                wrapperStyle={{ paddingTop: '20px' }}
+                formatter={(value) => {
+                  if (value === 'revenue') return 'Revenue'
+                  if (value === 'orders') return 'Orders'
+                  return value
+                }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="revenue" 
+                stroke="#f97316" 
+                strokeWidth={3}
+                dot={{ fill: '#f97316', r: 5 }}
+                activeDot={{ r: 7 }}
+                name="revenue"
+                animationDuration={1500}
+                animationBegin={0}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="orders" 
+                stroke="#3b82f6" 
+                strokeWidth={2}
+                strokeDasharray="5 5"
+                dot={{ fill: '#3b82f6', r: 4 }}
+                activeDot={{ r: 6 }}
+                name="orders"
+                animationDuration={1500}
+                animationBegin={200}
+              />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       )}
 
