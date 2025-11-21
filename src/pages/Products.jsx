@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
-import { collection, getDocs } from 'firebase/firestore'
-import { db } from '../../firebase.js'
+import { API_ENDPOINTS } from '../config/api.js'
 
 function Products() {
   const [products, setProducts] = useState([])
@@ -11,17 +10,23 @@ function Products() {
     const fetchProducts = async () => {
       try {
         setLoading(true)
-        const productsCollection = collection(db, 'products')
-        const productsSnapshot = await getDocs(productsCollection)
-        const productsList = productsSnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }))
-        setProducts(productsList)
-        setError(null)
+        const response = await fetch(API_ENDPOINTS.PRODUCTS)
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`)
+        }
+        
+        const result = await response.json()
+        
+        if (result.success) {
+          setProducts(result.data || [])
+          setError(null)
+        } else {
+          throw new Error(result.error || 'Failed to fetch products')
+        }
       } catch (err) {
         console.error('Error fetching products:', err)
-        setError('Failed to fetch products. Please try again.')
+        setError(err.message || 'Failed to fetch products. Please make sure the server is running.')
       } finally {
         setLoading(false)
       }
@@ -32,16 +37,40 @@ function Products() {
 
   const formatDate = (timestamp) => {
     if (!timestamp) return 'N/A'
-    if (timestamp.toDate) {
-      return timestamp.toDate().toLocaleDateString('en-US', {
+    
+    try {
+      let date
+      // Handle Firestore timestamp (if it has toDate method)
+      if (timestamp.toDate) {
+        date = timestamp.toDate()
+      }
+      // Handle timestamp object with seconds/nanoseconds
+      else if (timestamp.seconds) {
+        date = new Date(timestamp.seconds * 1000)
+      }
+      // Handle ISO string or number
+      else if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+        date = new Date(timestamp)
+      }
+      // If already a Date object
+      else if (timestamp instanceof Date) {
+        date = timestamp
+      }
+      else {
+        return 'N/A'
+      }
+      
+      return date.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit'
       })
+    } catch (error) {
+      console.error('Error formatting date:', error)
+      return 'N/A'
     }
-    return 'N/A'
   }
 
   if (loading) {
