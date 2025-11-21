@@ -213,20 +213,6 @@ function ProductForm({ product, onClose, onSave }) {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Image URL
-              </label>
-              <input
-                type="url"
-                name="image"
-                value={formData.image}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
-                placeholder="https://example.com/image.jpg"
-              />
-            </div>
-
-            <div className="md:col-span-2">
               <label className="flex items-center space-x-2 cursor-pointer">
                 <input
                   type="checkbox"

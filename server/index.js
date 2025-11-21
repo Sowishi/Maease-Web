@@ -60,7 +60,98 @@ app.get('/api/products', async (req, res) => {
   }
 })
 
-// Get single product by ID
+// Update a product - must be before /api/products/:id to avoid route conflicts
+app.post('/api/products/update/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    const productData = req.body
+    
+    const productRef = doc(db, 'products', id)
+    const productSnap = await getDoc(productRef)
+    
+    if (!productSnap.exists()) {
+      return res.status(404).json({
+        success: false,
+        error: 'Product not found'
+      })
+    }
+    
+    // Prepare update data
+    const updateData = {
+      updatedAt: Timestamp.now()
+    }
+    
+    // Only update fields that are provided
+    if (productData.name !== undefined) updateData.name = productData.name
+    if (productData.description !== undefined) updateData.description = productData.description
+    if (productData.category !== undefined) updateData.category = productData.category
+    if (productData.price !== undefined) updateData.price = Number(productData.price)
+    if (productData.quantity !== undefined) updateData.quantity = Number(productData.quantity)
+    if (productData.unit !== undefined) updateData.unit = productData.unit
+    if (productData.farmerId !== undefined) updateData.farmerId = productData.farmerId
+    if (productData.farmerName !== undefined) updateData.farmerName = productData.farmerName
+    if (productData.image !== undefined) updateData.image = productData.image
+    if (productData.isAvailable !== undefined) updateData.isAvailable = productData.isAvailable
+    if (productData.rating !== undefined) updateData.rating = Number(productData.rating)
+    if (productData.reviews !== undefined) updateData.reviews = Number(productData.reviews)
+    
+    await updateDoc(productRef, updateData)
+    
+    // Fetch updated product
+    const updatedSnap = await getDoc(productRef)
+    const updatedData = updatedSnap.data()
+    
+    res.json({
+      success: true,
+      data: {
+        id: updatedSnap.id,
+        ...convertTimestamps(updatedData)
+      },
+      message: 'Product updated successfully'
+    })
+  } catch (error) {
+    console.error('Error updating product:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update product',
+      message: error.message
+    })
+  }
+})
+
+// Delete a product - must be before /api/products/:id to avoid route conflicts
+app.post('/api/products/delete/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    console.log('Delete request received for product ID:', id)
+    
+    const productRef = doc(db, 'products', id)
+    const productSnap = await getDoc(productRef)
+    
+    if (!productSnap.exists()) {
+      return res.status(404).json({
+        success: false,
+        error: 'Product not found'
+      })
+    }
+    
+    await deleteDoc(productRef)
+    
+    res.json({
+      success: true,
+      message: 'Product deleted successfully'
+    })
+  } catch (error) {
+    console.error('Error deleting product:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete product',
+      message: error.message
+    })
+  }
+})
+
+// Get single product by ID - must be after specific routes
 app.get('/api/products/:id', async (req, res) => {
   try {
     const { id } = req.params
@@ -148,94 +239,6 @@ app.post('/api/products', async (req, res) => {
   }
 })
 
-// Update a product
-app.put('/api/products/:id', async (req, res) => {
-  try {
-    const { id } = req.params
-    const productData = req.body
-    
-    const productRef = doc(db, 'products', id)
-    const productSnap = await getDoc(productRef)
-    
-    if (!productSnap.exists()) {
-      return res.status(404).json({
-        success: false,
-        error: 'Product not found'
-      })
-    }
-    
-    // Prepare update data
-    const updateData = {
-      updatedAt: Timestamp.now()
-    }
-    
-    // Only update fields that are provided
-    if (productData.name !== undefined) updateData.name = productData.name
-    if (productData.description !== undefined) updateData.description = productData.description
-    if (productData.category !== undefined) updateData.category = productData.category
-    if (productData.price !== undefined) updateData.price = Number(productData.price)
-    if (productData.quantity !== undefined) updateData.quantity = Number(productData.quantity)
-    if (productData.unit !== undefined) updateData.unit = productData.unit
-    if (productData.farmerId !== undefined) updateData.farmerId = productData.farmerId
-    if (productData.farmerName !== undefined) updateData.farmerName = productData.farmerName
-    if (productData.image !== undefined) updateData.image = productData.image
-    if (productData.isAvailable !== undefined) updateData.isAvailable = productData.isAvailable
-    if (productData.rating !== undefined) updateData.rating = Number(productData.rating)
-    if (productData.reviews !== undefined) updateData.reviews = Number(productData.reviews)
-    
-    await updateDoc(productRef, updateData)
-    
-    // Fetch updated product
-    const updatedSnap = await getDoc(productRef)
-    const updatedData = updatedSnap.data()
-    
-    res.json({
-      success: true,
-      data: {
-        id: updatedSnap.id,
-        ...convertTimestamps(updatedData)
-      },
-      message: 'Product updated successfully'
-    })
-  } catch (error) {
-    console.error('Error updating product:', error)
-    res.status(500).json({
-      success: false,
-      error: 'Failed to update product',
-      message: error.message
-    })
-  }
-})
-
-// Delete a product
-app.delete('/api/products/:id', async (req, res) => {
-  try {
-    const { id } = req.params
-    const productRef = doc(db, 'products', id)
-    const productSnap = await getDoc(productRef)
-    
-    if (!productSnap.exists()) {
-      return res.status(404).json({
-        success: false,
-        error: 'Product not found'
-      })
-    }
-    
-    await deleteDoc(productRef)
-    
-    res.json({
-      success: true,
-      message: 'Product deleted successfully'
-    })
-  } catch (error) {
-    console.error('Error deleting product:', error)
-    res.status(500).json({
-      success: false,
-      error: 'Failed to delete product',
-      message: error.message
-    })
-  }
-})
 
 // Start server
 app.listen(PORT, () => {

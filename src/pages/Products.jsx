@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_ENDPOINTS } from '../config/api.js'
 import ProductForm from '../components/ProductForm.jsx'
+import { doc, updateDoc, deleteDoc, getDoc, Timestamp } from 'firebase/firestore'
+import { db } from '../../firebase.js'
 
 function Products() {
   const [products, setProducts] = useState([])
@@ -51,50 +53,61 @@ function Products() {
         throw new Error('Cannot create product from this screen')
       }
 
-      const response = await fetch(API_ENDPOINTS.PRODUCT_BY_ID(editingProduct.id), {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      })
-
-      if (!response.ok) {
-        const result = await response.json()
-        throw new Error(result.error || 'Failed to update product')
+      const productRef = doc(db, 'products', editingProduct.id)
+      
+      // Check if product exists
+      const productSnap = await getDoc(productRef)
+      if (!productSnap.exists()) {
+        throw new Error('Product not found')
       }
 
-      const result = await response.json()
-      if (result.success) {
-        // Refresh products list
-        await fetchProducts()
-      } else {
-        throw new Error(result.error || 'Failed to update product')
+      // Prepare update data
+      const updateData = {
+        updatedAt: Timestamp.now()
       }
+
+      // Only update fields that are provided
+      if (formData.name !== undefined) updateData.name = formData.name
+      if (formData.description !== undefined) updateData.description = formData.description
+      if (formData.category !== undefined) updateData.category = formData.category
+      if (formData.price !== undefined) updateData.price = Number(formData.price)
+      if (formData.quantity !== undefined) updateData.quantity = Number(formData.quantity)
+      if (formData.unit !== undefined) updateData.unit = formData.unit
+      if (formData.farmerId !== undefined) updateData.farmerId = formData.farmerId
+      if (formData.farmerName !== undefined) updateData.farmerName = formData.farmerName
+      // Always update image field - allow updating or clearing the image
+      updateData.image = formData.image !== undefined ? formData.image : ''
+      if (formData.isAvailable !== undefined) updateData.isAvailable = formData.isAvailable
+      if (formData.rating !== undefined) updateData.rating = Number(formData.rating)
+      if (formData.reviews !== undefined) updateData.reviews = Number(formData.reviews)
+
+      // Update the product directly in Firestore
+      await updateDoc(productRef, updateData)
+
+      // Refresh products list
+      await fetchProducts()
     } catch (err) {
+      // Re-throw the error so the form can handle it
       throw err
     }
   }
 
   const handleDelete = async (productId) => {
     try {
-      const response = await fetch(API_ENDPOINTS.PRODUCT_BY_ID(productId), {
-        method: 'DELETE'
-      })
-
-      if (!response.ok) {
-        const result = await response.json()
-        throw new Error(result.error || 'Failed to delete product')
+      const productRef = doc(db, 'products', productId)
+      
+      // Check if product exists
+      const productSnap = await getDoc(productRef)
+      if (!productSnap.exists()) {
+        throw new Error('Product not found')
       }
 
-      const result = await response.json()
-      if (result.success) {
-        // Refresh products list
-        await fetchProducts()
-        setDeleteConfirm(null)
-      } else {
-        throw new Error(result.error || 'Failed to delete product')
-      }
+      // Delete the product directly from Firestore
+      await deleteDoc(productRef)
+
+      // Refresh products list
+      await fetchProducts()
+      setDeleteConfirm(null)
     } catch (err) {
       console.error('Error deleting product:', err)
       alert(err.message || 'Failed to delete product')
@@ -190,13 +203,23 @@ function Products() {
             </p>
             <div className="flex items-center justify-end space-x-4">
               <button
-                onClick={() => setDeleteConfirm(null)}
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setDeleteConfirm(null)
+                }}
                 className="px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
               <button
-                onClick={() => handleDelete(deleteConfirm.id)}
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  handleDelete(deleteConfirm.id)
+                }}
                 className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
                 Delete
