@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import logoMaease from '../assets/logo-maease.jpg'
 
 function Login() {
@@ -8,7 +9,9 @@ function Login() {
     password: ''
   })
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState(null)
   const navigate = useNavigate()
+  const { login } = useAuth()
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
@@ -16,17 +19,25 @@ function Login() {
       ...prev,
       [name]: value
     }))
+    setError(null)
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setIsLoading(true)
+    setError(null)
     
-    // Simulate login process
+    // Validate credentials
+    const result = login(formData.email, formData.password)
+    
     setTimeout(() => {
       setIsLoading(false)
-      navigate('/dashboard')
-    }, 1500)
+      if (result.success) {
+        navigate('/dashboard')
+      } else {
+        setError(result.error || 'Invalid email or password')
+      }
+    }, 500)
   }
 
   return (
@@ -71,6 +82,11 @@ function Login() {
 
         {/* Login form */}
         <form onSubmit={handleSubmit} className="space-y-6">
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+              <p className="text-red-600 text-sm">{error}</p>
+            </div>
+          )}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
               Email Address
