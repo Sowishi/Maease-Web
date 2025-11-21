@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_ENDPOINTS } from '../config/api.js'
+import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 function Analytics() {
   const [analytics, setAnalytics] = useState({
@@ -262,126 +263,107 @@ function Analytics() {
         </div>
       </div>
 
+      {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Order Status Breakdown */}
+        {/* Order Status Pie Chart */}
         <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Order Status Breakdown</h2>
-          <div className="space-y-3">
-            {Object.entries(stats.statusCounts).map(([status, count]) => {
-              const percentage = (count / stats.totalOrders) * 100
-              const getStatusColor = (s) => {
-                switch (s?.toLowerCase()) {
-                  case 'confirmed': return 'bg-blue-500'
-                  case 'pending': return 'bg-yellow-500'
-                  case 'processing': return 'bg-purple-500'
-                  case 'shipped': return 'bg-indigo-500'
-                  case 'delivered': return 'bg-green-500'
-                  case 'cancelled': return 'bg-red-500'
-                  default: return 'bg-gray-500'
-                }
-              }
-              return (
-                <div key={status}>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-gray-700 capitalize">{status}</span>
-                    <span className="text-sm text-gray-600">{count} ({percentage.toFixed(1)}%)</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full ${getStatusColor(status)}`}
-                      style={{ width: `${percentage}%` }}
-                    ></div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <h2 className="text-xl font-semibold text-gray-800 mb-4">Order Status Distribution</h2>
+          {Object.keys(stats.statusCounts).length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={Object.entries(stats.statusCounts).map(([name, value]) => ({ name: name.charAt(0).toUpperCase() + name.slice(1), value }))}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {Object.entries(stats.statusCounts).map(([status], index) => {
+                    const colors = ['#3b82f6', '#eab308', '#a855f7', '#6366f1', '#10b981', '#ef4444', '#6b7280']
+                    return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+                  })}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-gray-500 text-center py-8">No order data available</p>
+          )}
         </div>
 
-        {/* User Role Breakdown */}
+        {/* User Role Pie Chart */}
         <div className="bg-white rounded-lg shadow-md p-6">
           <h2 className="text-xl font-semibold text-gray-800 mb-4">User Role Distribution</h2>
-          <div className="space-y-3">
-            {Object.entries(stats.roleCounts).map(([role, count]) => {
-              const percentage = (count / stats.totalUsers) * 100
-              const getRoleColor = (r) => {
-                switch (r?.toLowerCase()) {
-                  case 'farmer': return 'bg-green-500'
-                  case 'admin': return 'bg-blue-500'
-                  case 'user': return 'bg-gray-500'
-                  default: return 'bg-yellow-500'
-                }
-              }
-              return (
-                <div key={role}>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-gray-700 capitalize">{role}</span>
-                    <span className="text-sm text-gray-600">{count} ({percentage.toFixed(1)}%)</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full ${getRoleColor(role)}`}
-                      style={{ width: `${percentage}%` }}
-                    ></div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          {Object.keys(stats.roleCounts).length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={Object.entries(stats.roleCounts).map(([name, value]) => ({ name: name.charAt(0).toUpperCase() + name.slice(1), value }))}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {Object.entries(stats.roleCounts).map(([role], index) => {
+                    const colors = ['#10b981', '#3b82f6', '#6b7280', '#eab308']
+                    return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+                  })}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-gray-500 text-center py-8">No user data available</p>
+          )}
         </div>
       </div>
 
+      {/* Bar Chart for Top Products */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Top Products by Revenue */}
         <div className="bg-white rounded-lg shadow-md p-6">
           <h2 className="text-xl font-semibold text-gray-800 mb-4">Top Products by Revenue</h2>
           {stats.topProducts.length > 0 ? (
-            <div className="space-y-4">
-              {stats.topProducts.map((product, index) => (
-                <div key={product.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                      {product.image ? (
-                        <img src={product.image} alt={product.name} className="w-full h-full object-cover rounded-lg" />
-                      ) : (
-                        <span className="text-2xl">🌽</span>
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-medium text-gray-800">{product.name}</p>
-                      <p className="text-xs text-gray-500">#{index + 1} Best Seller</p>
-                    </div>
-                  </div>
-                  <span className="text-lg font-bold text-orange-600">₱{product.revenue.toLocaleString()}</span>
-                </div>
-              ))}
-            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={stats.topProducts.map(p => ({ name: p.name.length > 15 ? p.name.substring(0, 15) + '...' : p.name, revenue: p.revenue }))}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
+                <YAxis />
+                <Tooltip formatter={(value) => `₱${value.toLocaleString()}`} />
+                <Bar dataKey="revenue" fill="#f97316" />
+              </BarChart>
+            </ResponsiveContainer>
           ) : (
             <p className="text-gray-500 text-center py-8">No product sales data available</p>
           )}
         </div>
 
-        {/* Payment Method Breakdown */}
+        {/* Payment Methods Bar Chart */}
         <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Payment Methods</h2>
-          <div className="space-y-3">
-            {Object.entries(stats.paymentMethodCounts).map(([method, count]) => {
-              const percentage = (count / stats.totalOrders) * 100
-              return (
-                <div key={method} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <p className="text-sm font-medium text-gray-800">{method}</p>
-                    <p className="text-xs text-gray-500">{count} orders</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-gray-900">{percentage.toFixed(1)}%</p>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <h2 className="text-xl font-semibold text-gray-800 mb-4">Payment Methods Usage</h2>
+          {Object.keys(stats.paymentMethodCounts).length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={Object.entries(stats.paymentMethodCounts).map(([name, value]) => ({ name, count: value }))}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="count" fill="#8b5cf6" />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-gray-500 text-center py-8">No payment method data available</p>
+          )}
         </div>
       </div>
+
     </div>
   )
 }
