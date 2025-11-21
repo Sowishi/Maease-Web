@@ -32,6 +32,34 @@ const convertTimestamps = (data) => {
   return converted
 }
 
+// Get all users
+app.get('/api/users', async (req, res) => {
+  try {
+    const usersCollection = collection(db, 'users')
+    const usersSnapshot = await getDocs(usersCollection)
+    const users = usersSnapshot.docs.map(doc => {
+      const data = doc.data()
+      return {
+        id: doc.id,
+        ...convertTimestamps(data)
+      }
+    })
+    
+    res.json({
+      success: true,
+      data: users,
+      count: users.length
+    })
+  } catch (error) {
+    console.error('Error fetching users:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch users',
+      message: error.message
+    })
+  }
+})
+
 // Get all products
 app.get('/api/products', async (req, res) => {
   try {

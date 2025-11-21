@@ -2,6 +2,7 @@
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
 export const API_ENDPOINTS = {
+  USERS: `${API_BASE_URL}/api/users`,
   PRODUCTS: `${API_BASE_URL}/api/products`,
   PRODUCT_BY_ID: (id) => `${API_BASE_URL}/api/products/${id}`,
   UPDATE_PRODUCT: (id) => `${API_BASE_URL}/api/products/update/${id}`,
