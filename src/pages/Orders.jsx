@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_ENDPOINTS } from '../config/api.js'
+import OrderDetailsModal from '../components/OrderDetailsModal.jsx'
 
 function Orders() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [selectedOrder, setSelectedOrder] = useState(null)
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -124,6 +126,13 @@ function Orders() {
 
   return (
     <div>
+      {selectedOrder && (
+        <OrderDetailsModal
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+        />
+      )}
+
       <h1 className="text-3xl font-bold text-gray-800 mb-6">Orders ({orders.length})</h1>
       
       {orders.length === 0 ? (
@@ -185,7 +194,13 @@ function Orders() {
                       <div className="text-sm text-gray-500">{formatDate(order.createdAt)}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-orange-600 hover:text-orange-900">View</button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(order)}
+                        className="text-orange-600 hover:text-orange-900"
+                      >
+                        View
+                      </button>
                     </td>
                   </tr>
                 ))}
