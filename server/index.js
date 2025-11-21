@@ -1,6 +1,6 @@
 import express from 'express'
 import cors from 'cors'
-import { collection, getDocs } from 'firebase/firestore'
+import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc, getDoc, Timestamp } from 'firebase/firestore'
 import { db } from '../firebase.js'
 
 const app = express()
@@ -64,22 +64,21 @@ app.get('/api/products', async (req, res) => {
 app.get('/api/products/:id', async (req, res) => {
   try {
     const { id } = req.params
-    const productsCollection = collection(db, 'products')
-    const productsSnapshot = await getDocs(productsCollection)
-    const productDoc = productsSnapshot.docs.find(doc => doc.id === id)
+    const productRef = doc(db, 'products', id)
+    const productSnap = await getDoc(productRef)
     
-    if (!productDoc) {
+    if (!productSnap.exists()) {
       return res.status(404).json({
         success: false,
         error: 'Product not found'
       })
     }
     
-    const productData = productDoc.data()
+    const productData = productSnap.data()
     res.json({
       success: true,
       data: {
-        id: productDoc.id,
+        id: productSnap.id,
         ...convertTimestamps(productData)
       }
     })
@@ -88,6 +87,151 @@ app.get('/api/products/:id', async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to fetch product',
+      message: error.message
+    })
+  }
+})
+
+// Create a new product
+app.post('/api/products', async (req, res) => {
+  try {
+    const productData = req.body
+    const now = Timestamp.now()
+    
+    // Validate required fields
+    if (!productData.name || !productData.price || !productData.farmerId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields: name, price, and farmerId are required'
+      })
+    }
+    
+    // Create product document with timestamps
+    const newProduct = {
+      name: productData.name,
+      description: productData.description || '',
+      category: productData.category || 'General',
+      price: Number(productData.price),
+      quantity: Number(productData.quantity) || 0,
+      unit: productData.unit || 'pcs',
+      farmerId: productData.farmerId,
+      farmerName: productData.farmerName || '',
+      image: productData.image || '',
+      isAvailable: productData.isAvailable !== undefined ? productData.isAvailable : true,
+      rating: Number(productData.rating) || 0,
+      reviews: Number(productData.reviews) || 0,
+      createdAt: now,
+      updatedAt: now
+    }
+    
+    // Generate a new document reference
+    const productsRef = collection(db, 'products')
+    const newProductRef = doc(productsRef)
+    
+    await setDoc(newProductRef, newProduct)
+    
+    res.status(201).json({
+      success: true,
+      data: {
+        id: newProductRef.id,
+        ...convertTimestamps(newProduct)
+      },
+      message: 'Product created successfully'
+    })
+  } catch (error) {
+    console.error('Error creating product:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create product',
+      message: error.message
+    })
+  }
+})
+
+// Update a product
+app.put('/api/products/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    const productData = req.body
+    
+    const productRef = doc(db, 'products', id)
+    const productSnap = await getDoc(productRef)
+    
+    if (!productSnap.exists()) {
+      return res.status(404).json({
+        success: false,
+        error: 'Product not found'
+      })
+    }
+    
+    // Prepare update data
+    const updateData = {
+      updatedAt: Timestamp.now()
+    }
+    
+    // Only update fields that are provided
+    if (productData.name !== undefined) updateData.name = productData.name
+    if (productData.description !== undefined) updateData.description = productData.description
+    if (productData.category !== undefined) updateData.category = productData.category
+    if (productData.price !== undefined) updateData.price = Number(productData.price)
+    if (productData.quantity !== undefined) updateData.quantity = Number(productData.quantity)
+    if (productData.unit !== undefined) updateData.unit = productData.unit
+    if (productData.farmerId !== undefined) updateData.farmerId = productData.farmerId
+    if (productData.farmerName !== undefined) updateData.farmerName = productData.farmerName
+    if (productData.image !== undefined) updateData.image = productData.image
+    if (productData.isAvailable !== undefined) updateData.isAvailable = productData.isAvailable
+    if (productData.rating !== undefined) updateData.rating = Number(productData.rating)
+    if (productData.reviews !== undefined) updateData.reviews = Number(productData.reviews)
+    
+    await updateDoc(productRef, updateData)
+    
+    // Fetch updated product
+    const updatedSnap = await getDoc(productRef)
+    const updatedData = updatedSnap.data()
+    
+    res.json({
+      success: true,
+      data: {
+        id: updatedSnap.id,
+        ...convertTimestamps(updatedData)
+      },
+      message: 'Product updated successfully'
+    })
+  } catch (error) {
+    console.error('Error updating product:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update product',
+      message: error.message
+    })
+  }
+})
+
+// Delete a product
+app.delete('/api/products/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    const productRef = doc(db, 'products', id)
+    const productSnap = await getDoc(productRef)
+    
+    if (!productSnap.exists()) {
+      return res.status(404).json({
+        success: false,
+        error: 'Product not found'
+      })
+    }
+    
+    await deleteDoc(productRef)
+    
+    res.json({
+      success: true,
+      message: 'Product deleted successfully'
+    })
+  } catch (error) {
+    console.error('Error deleting product:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete product',
       message: error.message
     })
   }

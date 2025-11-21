@@ -1,39 +1,105 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { API_ENDPOINTS } from '../config/api.js'
+import ProductForm from '../components/ProductForm.jsx'
 
 function Products() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [editingProduct, setEditingProduct] = useState(null)
+  const [deleteConfirm, setDeleteConfirm] = useState(null)
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true)
+      const response = await fetch(API_ENDPOINTS.PRODUCTS)
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        setProducts(result.data || [])
+        setError(null)
+      } else {
+        throw new Error(result.error || 'Failed to fetch products')
+      }
+    } catch (err) {
+      console.error('Error fetching products:', err)
+      setError(err.message || 'Failed to fetch products. Please make sure the server is running.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true)
-        const response = await fetch(API_ENDPOINTS.PRODUCTS)
-        
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`)
-        }
-        
-        const result = await response.json()
-        
-        if (result.success) {
-          setProducts(result.data || [])
-          setError(null)
-        } else {
-          throw new Error(result.error || 'Failed to fetch products')
-        }
-      } catch (err) {
-        console.error('Error fetching products:', err)
-        setError(err.message || 'Failed to fetch products. Please make sure the server is running.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
     fetchProducts()
-  }, [])
+  }, [fetchProducts])
+
+  const handleEdit = (product) => {
+    setEditingProduct(product)
+    setShowForm(true)
+  }
+
+  const handleSave = async (formData) => {
+    try {
+      // Only update existing product (create functionality removed)
+      if (!editingProduct) {
+        throw new Error('Cannot create product from this screen')
+      }
+
+      const response = await fetch(API_ENDPOINTS.PRODUCT_BY_ID(editingProduct.id), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+
+      if (!response.ok) {
+        const result = await response.json()
+        throw new Error(result.error || 'Failed to update product')
+      }
+
+      const result = await response.json()
+      if (result.success) {
+        // Refresh products list
+        await fetchProducts()
+      } else {
+        throw new Error(result.error || 'Failed to update product')
+      }
+    } catch (err) {
+      throw err
+    }
+  }
+
+  const handleDelete = async (productId) => {
+    try {
+      const response = await fetch(API_ENDPOINTS.PRODUCT_BY_ID(productId), {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        const result = await response.json()
+        throw new Error(result.error || 'Failed to delete product')
+      }
+
+      const result = await response.json()
+      if (result.success) {
+        // Refresh products list
+        await fetchProducts()
+        setDeleteConfirm(null)
+      } else {
+        throw new Error(result.error || 'Failed to delete product')
+      }
+    } catch (err) {
+      console.error('Error deleting product:', err)
+      alert(err.message || 'Failed to delete product')
+    }
+  }
 
   const formatDate = (timestamp) => {
     if (!timestamp) return 'N/A'
@@ -76,11 +142,8 @@ function Products() {
   if (loading) {
     return (
       <div>
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Products</h1>
-          <button className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md">
-            + Add Product
-          </button>
         </div>
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
@@ -95,11 +158,8 @@ function Products() {
   if (error) {
     return (
       <div>
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Products</h1>
-          <button className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md">
-            + Add Product
-          </button>
         </div>
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
           <p className="text-red-600">{error}</p>
@@ -110,11 +170,44 @@ function Products() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      {showForm && (
+        <ProductForm
+          product={editingProduct}
+          onClose={() => {
+            setShowForm(false)
+            setEditingProduct(null)
+          }}
+          onSave={handleSave}
+        />
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Confirm Delete</h3>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to delete <strong>{deleteConfirm.name}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex items-center justify-end space-x-4">
+              <button
+                onClick={() => setDeleteConfirm(null)}
+                className="px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleDelete(deleteConfirm.id)}
+                className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-800">Products ({products.length})</h1>
-        <button className="bg-gradient-to-r from-orange-400 to-amber-500 text-white px-6 py-2 rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md">
-          + Add Product
-        </button>
       </div>
 
       {products.length === 0 ? (
@@ -185,10 +278,16 @@ function Products() {
                     <p>Updated: {formatDate(product.updatedAt)}</p>
                   </div>
                   <div className="space-x-2">
-                    <button className="px-4 py-2 bg-orange-100 text-orange-600 rounded-lg hover:bg-orange-200 transition-colors text-sm">
+                    <button
+                      onClick={() => handleEdit(product)}
+                      className="px-4 py-2 bg-orange-100 text-orange-600 rounded-lg hover:bg-orange-200 transition-colors text-sm"
+                    >
                       Edit
                     </button>
-                    <button className="px-4 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors text-sm">
+                    <button
+                      onClick={() => setDeleteConfirm(product)}
+                      className="px-4 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors text-sm"
+                    >
                       Delete
                     </button>
                   </div>
