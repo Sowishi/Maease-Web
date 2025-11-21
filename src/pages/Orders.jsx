@@ -1,59 +1,199 @@
+import { useState, useEffect, useCallback } from 'react'
+import { API_ENDPOINTS } from '../config/api.js'
+
 function Orders() {
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchOrders = useCallback(async () => {
+    try {
+      setLoading(true)
+      const response = await fetch(API_ENDPOINTS.ORDERS)
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        setOrders(result.data || [])
+        setError(null)
+      } else {
+        throw new Error(result.error || 'Failed to fetch orders')
+      }
+    } catch (err) {
+      console.error('Error fetching orders:', err)
+      setError(err.message || 'Failed to fetch orders. Please make sure the server is running.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchOrders()
+  }, [fetchOrders])
+
+  const formatDate = (timestamp) => {
+    if (!timestamp) return 'N/A'
+    
+    try {
+      let date
+      // Handle Firestore timestamp (if it has toDate method)
+      if (timestamp.toDate) {
+        date = timestamp.toDate()
+      }
+      // Handle timestamp object with seconds/nanoseconds
+      else if (timestamp.seconds) {
+        date = new Date(timestamp.seconds * 1000)
+      }
+      // Handle ISO string or number
+      else if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+        date = new Date(timestamp)
+      }
+      // If already a Date object
+      else if (timestamp instanceof Date) {
+        date = timestamp
+      }
+      else {
+        return 'N/A'
+      }
+      
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    } catch (error) {
+      console.error('Error formatting date:', error)
+      return 'N/A'
+    }
+  }
+
+  const getStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'confirmed':
+        return 'bg-blue-100 text-blue-800'
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800'
+      case 'processing':
+        return 'bg-purple-100 text-purple-800'
+      case 'shipped':
+        return 'bg-indigo-100 text-indigo-800'
+      case 'delivered':
+        return 'bg-green-100 text-green-800'
+      case 'cancelled':
+        return 'bg-red-100 text-red-800'
+      default:
+        return 'bg-gray-100 text-gray-800'
+    }
+  }
+
+  const getItemsCount = (items) => {
+    if (!items || !Array.isArray(items)) return 0
+    return items.reduce((total, item) => total + (item.quantity || 0), 0)
+  }
+
+  if (loading) {
+    return (
+      <div>
+        <h1 className="text-3xl font-bold text-gray-800 mb-6">Orders</h1>
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center">
+            <div className="w-16 h-16 border-4 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading orders...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div>
+        <h1 className="text-3xl font-bold text-gray-800 mb-6">Orders</h1>
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+          <p className="text-red-600">{error}</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">Orders</h1>
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#ORD-001</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">John Doe</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-15</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">$99.99</td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Completed</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <button className="text-orange-600 hover:text-orange-900">View</button>
-              </td>
-            </tr>
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#ORD-002</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Jane Smith</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-14</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">$149.99</td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <button className="text-orange-600 hover:text-orange-900">View</button>
-              </td>
-            </tr>
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#ORD-003</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Bob Johnson</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-13</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">$79.99</td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Processing</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <button className="text-orange-600 hover:text-orange-900">View</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <h1 className="text-3xl font-bold text-gray-800 mb-6">Orders ({orders.length})</h1>
+      
+      {orders.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-md p-12 text-center">
+          <span className="text-6xl mb-4 block">🛒</span>
+          <p className="text-gray-600 text-lg">No orders found</p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-lg shadow-md overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order Number</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Amount</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Method</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {orders.map((order) => (
+                  <tr key={order.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">
+                        {order.orderNumber || `#${order.id?.substring(0, 8)}`}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">{order.customerName || 'N/A'}</div>
+                      {order.deliveryAddress?.city && (
+                        <div className="text-xs text-gray-500">{order.deliveryAddress.city}</div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        {getItemsCount(order.items || order.orderSummary?.items)} item(s)
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-semibold text-gray-900">
+                        ₱{order.orderSummary?.totalAmount?.toLocaleString() || '0'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-500">
+                        {order.paymentMethod?.name || 'N/A'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(order.status)}`}>
+                        {order.status || 'N/A'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-500">{formatDate(order.createdAt)}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <button className="text-orange-600 hover:text-orange-900">View</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

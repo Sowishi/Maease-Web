@@ -32,6 +32,34 @@ const convertTimestamps = (data) => {
   return converted
 }
 
+// Get all orders
+app.get('/api/orders', async (req, res) => {
+  try {
+    const ordersCollection = collection(db, 'orders')
+    const ordersSnapshot = await getDocs(ordersCollection)
+    const orders = ordersSnapshot.docs.map(doc => {
+      const data = doc.data()
+      return {
+        id: doc.id,
+        ...convertTimestamps(data)
+      }
+    })
+    
+    res.json({
+      success: true,
+      data: orders,
+      count: orders.length
+    })
+  } catch (error) {
+    console.error('Error fetching orders:', error)
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch orders',
+      message: error.message
+    })
+  }
+})
+
 // Get all users
 app.get('/api/users', async (req, res) => {
   try {
