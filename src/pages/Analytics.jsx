@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { API_ENDPOINTS } from '../config/api.js'
+import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 function Analytics() {
@@ -16,21 +16,17 @@ function Analytics() {
     try {
       setLoading(true)
       
-      const [usersRes, productsRes, ordersRes] = await Promise.all([
-        fetch(API_ENDPOINTS.USERS),
-        fetch(API_ENDPOINTS.PRODUCTS),
-        fetch(API_ENDPOINTS.ORDERS)
+      const [usersResult, productsResult, ordersResult] = await Promise.all([
+        usersService.getAll(),
+        productsService.getAll(),
+        ordersService.getAll()
       ])
 
-      const usersData = await usersRes.json()
-      const productsData = await productsRes.json()
-      const ordersData = await ordersRes.json()
-
-      if (usersData.success && productsData.success && ordersData.success) {
+      if (usersResult.success && productsResult.success && ordersResult.success) {
         setAnalytics({
-          users: usersData.data || [],
-          products: productsData.data || [],
-          orders: ordersData.data || []
+          users: usersResult.data || [],
+          products: productsResult.data || [],
+          orders: ordersResult.data || []
         })
         setError(null)
       } else {

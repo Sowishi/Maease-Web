@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { API_ENDPOINTS } from '../config/api.js'
 import UserForm from '../components/UserForm.jsx'
-import { doc, setDoc, updateDoc, deleteDoc, getDoc, Timestamp, collection } from 'firebase/firestore'
-import { db } from '../../firebase.js'
+import { usersService } from '../utils/firebaseService.js'
 
 function Users() {
   const [users, setUsers] = useState([])
@@ -15,23 +13,17 @@ function Users() {
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true)
-      const response = await fetch(API_ENDPOINTS.USERS)
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      
-      const result = await response.json()
+      const result = await usersService.getAll()
       
       if (result.success) {
         setUsers(result.data || [])
         setError(null)
       } else {
-        throw new Error(result.error || 'Failed to fetch users')
+        throw new Error('Failed to fetch users')
       }
     } catch (err) {
       console.error('Error fetching users:', err)
-      setError(err.message || 'Failed to fetch users. Please make sure the server is running.')
+      setError(err.message || 'Failed to fetch users')
     } finally {
       setLoading(false)
     }
@@ -105,52 +97,15 @@ function Users() {
   const handleSave = async (formData) => {
     try {
       if (editingUser) {
-        // Update existing user directly in Firestore
-        const userRef = doc(db, 'users', editingUser.id)
-        
-        // Check if user exists
-        const userSnap = await getDoc(userRef)
-        if (!userSnap.exists()) {
-          throw new Error('User not found')
-        }
-
-        // Prepare update data
-        const updateData = {
-          displayName: formData.displayName,
-          email: formData.email,
-          phoneNumber: formData.phoneNumber || '',
-          role: formData.role || 'farmer',
-          updatedAt: Timestamp.now()
-        }
-
-        // Update the user directly in Firestore
-        await updateDoc(userRef, updateData)
-
-        // Refresh users list
-        await fetchUsers()
+        // Use the service to update the user
+        await usersService.update(editingUser.id, formData)
       } else {
-        // Create new user directly in Firestore
-        const now = Timestamp.now()
-        
-        // Create user document with timestamps
-        const newUser = {
-          displayName: formData.displayName,
-          email: formData.email,
-          phoneNumber: formData.phoneNumber || '',
-          role: formData.role || 'farmer',
-          createdAt: now,
-          updatedAt: now
-        }
-        
-        // Generate a new document reference
-        const usersRef = collection(db, 'users')
-        const newUserRef = doc(usersRef)
-        
-        await setDoc(newUserRef, newUser)
-
-        // Refresh users list
-        await fetchUsers()
+        // Use the service to create a new user
+        await usersService.create(formData)
       }
+
+      // Refresh users list
+      await fetchUsers()
     } catch (err) {
       throw err
     }
@@ -158,16 +113,8 @@ function Users() {
 
   const handleDelete = async (userId) => {
     try {
-      const userRef = doc(db, 'users', userId)
-      
-      // Check if user exists
-      const userSnap = await getDoc(userRef)
-      if (!userSnap.exists()) {
-        throw new Error('User not found')
-      }
-
-      // Delete the user directly from Firestore
-      await deleteDoc(userRef)
+      // Use the service to delete the user
+      await usersService.delete(userId)
 
       // Refresh users list
       await fetchUsers()

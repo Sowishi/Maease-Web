@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { API_ENDPOINTS } from '../config/api.js'
+import { ordersService } from '../utils/firebaseService.js'
 import OrderDetailsModal from '../components/OrderDetailsModal.jsx'
 
 function Orders() {
@@ -11,23 +11,17 @@ function Orders() {
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true)
-      const response = await fetch(API_ENDPOINTS.ORDERS)
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      
-      const result = await response.json()
+      const result = await ordersService.getAll()
       
       if (result.success) {
         setOrders(result.data || [])
         setError(null)
       } else {
-        throw new Error(result.error || 'Failed to fetch orders')
+        throw new Error('Failed to fetch orders')
       }
     } catch (err) {
       console.error('Error fetching orders:', err)
-      setError(err.message || 'Failed to fetch orders. Please make sure the server is running.')
+      setError(err.message || 'Failed to fetch orders')
     } finally {
       setLoading(false)
     }

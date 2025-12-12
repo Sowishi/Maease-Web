@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { API_ENDPOINTS } from '../config/api.js'
 import ProductForm from '../components/ProductForm.jsx'
-import { doc, updateDoc, deleteDoc, getDoc, Timestamp } from 'firebase/firestore'
-import { db } from '../../firebase.js'
+import { productsService } from '../utils/firebaseService.js'
 
 function Products() {
   const [products, setProducts] = useState([])
@@ -15,23 +13,17 @@ function Products() {
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true)
-      const response = await fetch(API_ENDPOINTS.PRODUCTS)
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      
-      const result = await response.json()
+      const result = await productsService.getAll()
       
       if (result.success) {
         setProducts(result.data || [])
         setError(null)
       } else {
-        throw new Error(result.error || 'Failed to fetch products')
+        throw new Error('Failed to fetch products')
       }
     } catch (err) {
       console.error('Error fetching products:', err)
-      setError(err.message || 'Failed to fetch products. Please make sure the server is running.')
+      setError(err.message || 'Failed to fetch products')
     } finally {
       setLoading(false)
     }
@@ -53,36 +45,8 @@ function Products() {
         throw new Error('Cannot create product from this screen')
       }
 
-      const productRef = doc(db, 'products', editingProduct.id)
-      
-      // Check if product exists
-      const productSnap = await getDoc(productRef)
-      if (!productSnap.exists()) {
-        throw new Error('Product not found')
-      }
-
-      // Prepare update data
-      const updateData = {
-        updatedAt: Timestamp.now()
-      }
-
-      // Only update fields that are provided
-      if (formData.name !== undefined) updateData.name = formData.name
-      if (formData.description !== undefined) updateData.description = formData.description
-      if (formData.category !== undefined) updateData.category = formData.category
-      if (formData.price !== undefined) updateData.price = Number(formData.price)
-      if (formData.quantity !== undefined) updateData.quantity = Number(formData.quantity)
-      if (formData.unit !== undefined) updateData.unit = formData.unit
-      if (formData.farmerId !== undefined) updateData.farmerId = formData.farmerId
-      if (formData.farmerName !== undefined) updateData.farmerName = formData.farmerName
-      // Always update image field - allow updating or clearing the image
-      updateData.image = formData.image !== undefined ? formData.image : ''
-      if (formData.isAvailable !== undefined) updateData.isAvailable = formData.isAvailable
-      if (formData.rating !== undefined) updateData.rating = Number(formData.rating)
-      if (formData.reviews !== undefined) updateData.reviews = Number(formData.reviews)
-
-      // Update the product directly in Firestore
-      await updateDoc(productRef, updateData)
+      // Use the service to update the product
+      await productsService.update(editingProduct.id, formData)
 
       // Refresh products list
       await fetchProducts()
@@ -94,16 +58,8 @@ function Products() {
 
   const handleDelete = async (productId) => {
     try {
-      const productRef = doc(db, 'products', productId)
-      
-      // Check if product exists
-      const productSnap = await getDoc(productRef)
-      if (!productSnap.exists()) {
-        throw new Error('Product not found')
-      }
-
-      // Delete the product directly from Firestore
-      await deleteDoc(productRef)
+      // Use the service to delete the product
+      await productsService.delete(productId)
 
       // Refresh products list
       await fetchProducts()

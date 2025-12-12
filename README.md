@@ -1,13 +1,13 @@
 # MaEase Web Admin Dashboard
 
-A React + Vite admin dashboard application with Express backend for managing products.
+A React + Vite admin dashboard application with direct Firebase Firestore integration.
 
 ## Features
 
 - 🎨 Modern admin dashboard with sidebar navigation
 - 📦 Product management with Firebase Firestore integration
-- 🚀 Express API server for backend operations
-- 🔥 Firebase integration for data storage
+- 🔥 Direct Firebase integration for data storage (no backend server needed)
+- 📊 Analytics dashboard with charts and statistics
 
 ## Getting Started
 
@@ -25,54 +25,29 @@ npm install
 
 ### Running the Application
 
-#### Option 1: Run both server and client together (Recommended)
-```bash
-npm run dev:all
-```
+Start the React development server:
 
-This will start:
-- Express server on `http://localhost:3001`
-- React app on `http://localhost:5173` (or the port Vite assigns)
-
-#### Option 2: Run separately
-
-**Terminal 1 - Start the Express server:**
-```bash
-npm run server
-```
-
-**Terminal 2 - Start the React app:**
 ```bash
 npm run dev
 ```
 
-### API Endpoints
+This will start the React app on `http://localhost:5173` (or the port Vite assigns).
 
-- `GET /api/health` - Health check endpoint
-- `GET /api/products` - Get all products
-- `GET /api/products/:id` - Get a single product by ID
+The application connects directly to Firebase Firestore - no backend server is required.
 
-### Environment Variables
+### Firebase Configuration
 
-Create a `.env` file in the root directory (optional):
-
-```env
-VITE_API_URL=http://localhost:3001
-PORT=3001
-```
-
-If not set, the API URL defaults to `http://localhost:3001`.
+Make sure your Firebase configuration is set up in `firebase.js`. The app uses Firebase Firestore for all data operations.
 
 ## Project Structure
 
 ```
 maease-web/
-├── server/
-│   └── index.js          # Express server
 ├── src/
 │   ├── components/       # React components
 │   ├── pages/           # Page components
-│   ├── config/          # Configuration files
+│   ├── utils/           # Utility functions (Firebase service)
+│   ├── context/         # React context providers
 │   └── assets/          # Static assets
 ├── firebase.js          # Firebase configuration
 └── package.json
@@ -83,6 +58,6 @@ maease-web/
 - React 19
 - Vite
 - React Router DOM
-- Express.js
 - Firebase Firestore
 - Tailwind CSS
+- Recharts (for analytics charts)
