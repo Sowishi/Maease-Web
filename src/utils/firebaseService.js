@@ -7,7 +7,11 @@ import {
   updateDoc, 
   deleteDoc, 
   getDoc, 
-  Timestamp 
+  Timestamp,
+  query,
+  where,
+  orderBy,
+  onSnapshot
 } from 'firebase/firestore'
 import { db } from '../../firebase.js'
 
@@ -364,6 +368,173 @@ export const ordersService = {
     } catch (error) {
       console.error('Error fetching order:', error)
       throw new Error('Failed to fetch order: ' + error.message)
+    }
+  }
+}
+
+// Notifications Service
+export const notificationsService = {
+  // Helper function to filter out message type notifications
+  filterNonMessageNotifications(notifications) {
+    return notifications.filter(notification => notification.type !== 'message')
+  },
+
+  // Get all notifications (for admin) - excludes message type
+  async getAll() {
+    try {
+      const notificationsCollection = collection(db, 'notifications')
+      const notificationsQuery = query(
+        notificationsCollection,
+        orderBy('createdAt', 'desc')
+      )
+      const notificationsSnapshot = await getDocs(notificationsQuery)
+      const allNotifications = notificationsSnapshot.docs.map(formatDocument)
+      
+      // Filter out message type notifications
+      const notifications = this.filterNonMessageNotifications(allNotifications)
+      
+      return {
+        success: true,
+        data: notifications,
+        count: notifications.length
+      }
+    } catch (error) {
+      console.error('Error fetching notifications:', error)
+      throw new Error('Failed to fetch notifications: ' + error.message)
+    }
+  },
+
+  // Get unread notifications count (excludes message type)
+  async getUnreadCount() {
+    try {
+      const notificationsCollection = collection(db, 'notifications')
+      const unreadQuery = query(
+        notificationsCollection,
+        where('isRead', '==', false)
+      )
+      const unreadSnapshot = await getDocs(unreadQuery)
+      const allUnread = unreadSnapshot.docs.map(formatDocument)
+      
+      // Filter out message type notifications
+      const unreadNotifications = this.filterNonMessageNotifications(allUnread)
+      
+      return {
+        success: true,
+        count: unreadNotifications.length
+      }
+    } catch (error) {
+      console.error('Error fetching unread count:', error)
+      throw new Error('Failed to fetch unread count: ' + error.message)
+    }
+  },
+
+  // Mark notification as read
+  async markAsRead(notificationId) {
+    try {
+      const notificationRef = doc(db, 'notifications', notificationId)
+      await updateDoc(notificationRef, {
+        isRead: true
+      })
+      
+      return {
+        success: true,
+        message: 'Notification marked as read'
+      }
+    } catch (error) {
+      console.error('Error marking notification as read:', error)
+      throw new Error('Failed to mark notification as read: ' + error.message)
+    }
+  },
+
+  // Mark all notifications as read (excludes message type)
+  async markAllAsRead() {
+    try {
+      const notificationsCollection = collection(db, 'notifications')
+      const unreadQuery = query(
+        notificationsCollection,
+        where('isRead', '==', false)
+      )
+      const unreadSnapshot = await getDocs(unreadQuery)
+      const allUnread = unreadSnapshot.docs.map(formatDocument)
+      
+      // Filter out message type notifications
+      const unreadNotifications = this.filterNonMessageNotifications(allUnread)
+      
+      const updatePromises = unreadNotifications.map(notification => {
+        const notificationRef = doc(db, 'notifications', notification.id)
+        return updateDoc(notificationRef, { isRead: true })
+      })
+      
+      await Promise.all(updatePromises)
+      
+      return {
+        success: true,
+        message: 'All notifications marked as read'
+      }
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error)
+      throw new Error('Failed to mark all notifications as read: ' + error.message)
+    }
+  },
+
+  // Subscribe to notifications (real-time updates) - excludes message type
+  subscribeToNotifications(callback) {
+    try {
+      const notificationsCollection = collection(db, 'notifications')
+      const notificationsQuery = query(
+        notificationsCollection,
+        orderBy('createdAt', 'desc')
+      )
+      
+      return onSnapshot(notificationsQuery, (snapshot) => {
+        const allNotifications = snapshot.docs.map(formatDocument)
+        // Filter out message type notifications
+        const notifications = this.filterNonMessageNotifications(allNotifications)
+        callback({
+          success: true,
+          data: notifications,
+          count: notifications.length
+        })
+      }, (error) => {
+        console.error('Error in notifications subscription:', error)
+        callback({
+          success: false,
+          error: error.message
+        })
+      })
+    } catch (error) {
+      console.error('Error setting up notifications subscription:', error)
+      throw new Error('Failed to subscribe to notifications: ' + error.message)
+    }
+  },
+
+  // Subscribe to unread count (real-time updates) - excludes message type
+  subscribeToUnreadCount(callback) {
+    try {
+      const notificationsCollection = collection(db, 'notifications')
+      const unreadQuery = query(
+        notificationsCollection,
+        where('isRead', '==', false)
+      )
+      
+      return onSnapshot(unreadQuery, (snapshot) => {
+        const allUnread = snapshot.docs.map(formatDocument)
+        // Filter out message type notifications
+        const unreadNotifications = this.filterNonMessageNotifications(allUnread)
+        callback({
+          success: true,
+          count: unreadNotifications.length
+        })
+      }, (error) => {
+        console.error('Error in unread count subscription:', error)
+        callback({
+          success: false,
+          error: error.message
+        })
+      })
+    } catch (error) {
+      console.error('Error setting up unread count subscription:', error)
+      throw new Error('Failed to subscribe to unread count: ' + error.message)
     }
   }
 }

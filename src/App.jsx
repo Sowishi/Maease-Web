@@ -8,6 +8,7 @@ import Users from './pages/Users'
 import Products from './pages/Products'
 import Orders from './pages/Orders'
 import Analytics from './pages/Analytics'
+import Notifications from './pages/Notifications'
 import Settings from './pages/Settings'
 
 function ProtectedRoute({ children }) {
@@ -48,6 +49,7 @@ function App() {
         <Route path="products" element={<Products />} />
         <Route path="orders" element={<Orders />} />
         <Route path="analytics" element={<Analytics />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
