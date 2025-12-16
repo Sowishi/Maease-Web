@@ -369,6 +369,28 @@ export const ordersService = {
       console.error('Error fetching order:', error)
       throw new Error('Failed to fetch order: ' + error.message)
     }
+  },
+
+  // Delete order by ID
+  async delete(id) {
+    try {
+      const orderRef = doc(db, 'orders', id)
+      const orderSnap = await getDoc(orderRef)
+      
+      if (!orderSnap.exists()) {
+        throw new Error('Order not found')
+      }
+      
+      await deleteDoc(orderRef)
+      
+      return {
+        success: true,
+        message: 'Order deleted successfully'
+      }
+    } catch (error) {
+      console.error('Error deleting order:', error)
+      throw new Error('Failed to delete order: ' + error.message)
+    }
   }
 }
 

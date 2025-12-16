@@ -93,6 +93,24 @@ function Orders() {
     return items.reduce((total, item) => total + (item.quantity || 0), 0)
   }
 
+  const handleDeleteOrder = async (orderId, orderNumber) => {
+    if (!window.confirm(`Are you sure you want to delete order ${orderNumber || `#${orderId?.substring(0, 8)}`}? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      const result = await ordersService.delete(orderId)
+      
+      if (result.success) {
+        // Refresh the orders list
+        fetchOrders()
+      }
+    } catch (err) {
+      console.error('Error deleting order:', err)
+      alert('Failed to delete order: ' + err.message)
+    }
+  }
+
   if (loading) {
     return (
       <div>
@@ -188,13 +206,22 @@ function Orders() {
                       <div className="text-sm text-gray-500">{formatDate(order.createdAt)}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOrder(order)}
-                        className="text-orange-600 hover:text-orange-900"
-                      >
-                        View
-                      </button>
+                      <div className="flex items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(order)}
+                          className="text-orange-600 hover:text-orange-900"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteOrder(order.id, order.orderNumber)}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
