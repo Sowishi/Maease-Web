@@ -626,3 +626,70 @@ export const deliveryFeesService = {
   }
 }
 
+// Order Feedback Service
+export const orderFeedbackService = {
+  // Get all order feedback
+  async getAll() {
+    try {
+      const feedbackCollection = collection(db, 'orderFeedback')
+      const feedbackQuery = query(
+        feedbackCollection,
+        orderBy('createdAt', 'desc')
+      )
+      const feedbackSnapshot = await getDocs(feedbackQuery)
+      const feedback = feedbackSnapshot.docs.map(formatDocument)
+      
+      return {
+        success: true,
+        data: feedback,
+        count: feedback.length
+      }
+    } catch (error) {
+      console.error('Error fetching order feedback:', error)
+      throw new Error('Failed to fetch order feedback: ' + error.message)
+    }
+  },
+
+  // Get single feedback by ID
+  async getById(id) {
+    try {
+      const feedbackRef = doc(db, 'orderFeedback', id)
+      const feedbackSnap = await getDoc(feedbackRef)
+      
+      if (!feedbackSnap.exists()) {
+        throw new Error('Feedback not found')
+      }
+      
+      return {
+        success: true,
+        data: formatDocument(feedbackSnap)
+      }
+    } catch (error) {
+      console.error('Error fetching feedback:', error)
+      throw new Error('Failed to fetch feedback: ' + error.message)
+    }
+  },
+
+  // Delete feedback by ID
+  async delete(id) {
+    try {
+      const feedbackRef = doc(db, 'orderFeedback', id)
+      const feedbackSnap = await getDoc(feedbackRef)
+      
+      if (!feedbackSnap.exists()) {
+        throw new Error('Feedback not found')
+      }
+      
+      await deleteDoc(feedbackRef)
+      
+      return {
+        success: true,
+        message: 'Feedback deleted successfully'
+      }
+    } catch (error) {
+      console.error('Error deleting feedback:', error)
+      throw new Error('Failed to delete feedback: ' + error.message)
+    }
+  }
+}
+

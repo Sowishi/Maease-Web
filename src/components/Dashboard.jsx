@@ -11,7 +11,8 @@ import {
   FiBell,
   FiSettings,
   FiUser,
-  FiTruck
+  FiTruck,
+  FiMessageSquare
 } from 'react-icons/fi'
 
 function Dashboard() {
@@ -25,6 +26,7 @@ function Dashboard() {
     { path: '/dashboard/orders', label: 'Orders', icon: FiShoppingCart },
     { path: '/dashboard/analytics', label: 'Summary', icon: FiBarChart2 },
     { path: '/dashboard/delivery-fees', label: 'Delivery Fees', icon: FiTruck },
+    { path: '/dashboard/orderFeedback', label: 'Customer Feedback', icon: FiMessageSquare },
     { path: '/dashboard/notifications', label: 'Notifications', icon: FiBell },
     { path: '/dashboard/settings', label: 'Settings', icon: FiSettings },
   ]
@@ -126,6 +128,7 @@ function Dashboard() {
               {location.pathname === '/dashboard/orders' && 'Orders'}
               {location.pathname === '/dashboard/analytics' && 'Summary'}
               {location.pathname === '/dashboard/delivery-fees' && 'Delivery Fees'}
+              {location.pathname === '/dashboard/orderFeedback' && 'Customer Feedback'}
               {location.pathname === '/dashboard/notifications' && 'Notifications'}
               {location.pathname === '/dashboard/settings' && 'Settings'}
             </h2>

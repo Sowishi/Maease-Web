@@ -11,6 +11,7 @@ import Analytics from './pages/Analytics'
 import Notifications from './pages/Notifications'
 import Settings from './pages/Settings'
 import DeliveryFees from './pages/DeliveryFees'
+import OrderFeedback from './pages/OrderFeedback'
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuth()
@@ -53,6 +54,7 @@ function App() {
         <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />
         <Route path="delivery-fees" element={<DeliveryFees />} />
+        <Route path="orderFeedback" element={<OrderFeedback />} />
       </Route>
     </Routes>
   )
