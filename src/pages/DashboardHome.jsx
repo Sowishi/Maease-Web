@@ -418,7 +418,7 @@ function DashboardHome() {
       </div>
 
       {/* Date Filter Section */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
         <div className="flex items-center space-x-2 mb-4">
           <FiFilter className="w-5 h-5 text-yellow-600" />
           <h2 className="text-lg font-semibold text-gray-900">Filter by Date</h2>
@@ -513,7 +513,7 @@ function DashboardHome() {
       {/* Key Metrics Cards */}
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 hover:shadow-lg transition-all duration-200 group">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Users</p>
@@ -532,7 +532,7 @@ function DashboardHome() {
             </div>
           </div>
           
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 hover:shadow-lg transition-all duration-200 group">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Orders</p>
@@ -551,7 +551,7 @@ function DashboardHome() {
             </div>
           </div>
           
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group border-l-4 border-l-yellow-500">
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 hover:shadow-lg transition-all duration-200 group border-l-4 border-l-yellow-500">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Revenue</p>
@@ -567,7 +567,7 @@ function DashboardHome() {
             </div>
           </div>
           
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group border-l-4 border-l-yellow-400">
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 hover:shadow-lg transition-all duration-200 group border-l-4 border-l-yellow-400">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Corn Inventory</p>
@@ -586,7 +586,7 @@ function DashboardHome() {
       {stats && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Revenue & Orders Bar Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
             <div className="flex items-center space-x-2 mb-6">
               <FiTrendingUp className="w-5 h-5 text-yellow-600" />
               <h2 className="text-xl font-semibold text-gray-900">Revenue & Orders (Last 7 Days)</h2>
@@ -652,7 +652,7 @@ function DashboardHome() {
           </div>
 
           {/* Order Status Pie Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
             <div className="flex items-center space-x-2 mb-6">
               <FiShoppingCart className="w-5 h-5 text-yellow-600" />
               <h2 className="text-xl font-semibold text-gray-900">Order Status Distribution</h2>
@@ -706,7 +706,7 @@ function DashboardHome() {
 
       {/* Recent Orders */}
       {stats && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-2">
               <FiShoppingCart className="w-5 h-5 text-yellow-600" />
