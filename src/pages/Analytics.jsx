@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBuilding } from 'react-icons/fi'
+import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBriefcase } from 'react-icons/fi'
 
 function Analytics() {
   const [analytics, setAnalytics] = useState({
@@ -289,7 +289,7 @@ function Analytics() {
         {/* Top Buyers (Companies) Bar Chart */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center space-x-2 mb-6">
-            <FiBuilding className="w-5 h-5 text-yellow-600" />
+            <FiBriefcase className="w-5 h-5 text-yellow-600" />
             <h2 className="text-xl font-semibold text-gray-900">Top Buyers (Companies)</h2>
           </div>
           {stats.topBuyers && stats.topBuyers.length > 0 ? (
