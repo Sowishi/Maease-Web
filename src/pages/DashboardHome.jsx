@@ -2,6 +2,18 @@ import { useState, useEffect, useCallback } from 'react'
 import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
 import { Link } from 'react-router-dom'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { 
+  FiUsers, 
+  FiShoppingCart, 
+  FiDollarSign, 
+  FiPackage, 
+  FiFilter,
+  FiCalendar,
+  FiX,
+  FiTrendingUp,
+  FiArrowRight,
+  FiClock
+} from 'react-icons/fi'
 
 function DashboardHome() {
   const [dashboardData, setDashboardData] = useState({
@@ -299,11 +311,11 @@ function DashboardHome() {
   if (loading) {
     return (
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">Dashboard</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-6">Dashboard</h1>
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading dashboard...</p>
+            <div className="w-16 h-16 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600 text-sm">Loading dashboard data...</p>
           </div>
         </div>
       </div>
@@ -313,9 +325,9 @@ function DashboardHome() {
   if (error) {
     return (
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">Dashboard</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-6">Dashboard</h1>
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-          <p className="text-red-600">{error}</p>
+          <p className="text-red-600 text-sm">{error}</p>
         </div>
       </div>
     )
@@ -386,19 +398,31 @@ function DashboardHome() {
   }
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">
-          {getGreeting()}! 👋
-        </h1>
-        <p className="text-gray-600">
-          Welcome back! Here's what's happening with your business today.
-        </p>
+    <div className="space-y-6">
+      {/* Header Section */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-1">
+              {getGreeting()}
+            </h1>
+            <p className="text-gray-600 text-sm">
+              Welcome back! Here's what's happening with your business today.
+            </p>
+          </div>
+          <div className="hidden md:flex items-center space-x-2 text-sm text-gray-500">
+            <FiClock className="w-4 h-4" />
+            <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+          </div>
+        </div>
       </div>
 
       {/* Date Filter Section */}
-      <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Filter by Date</h2>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="flex items-center space-x-2 mb-4">
+          <FiFilter className="w-5 h-5 text-gray-600" />
+          <h2 className="text-lg font-semibold text-gray-900">Filter by Date</h2>
+        </div>
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex-1 min-w-[200px]">
             <label className="block text-sm font-medium text-gray-700 mb-2">Filter Type</label>
@@ -420,12 +444,15 @@ function DashboardHome() {
 
           {filterType === 'single' && (
             <div className="flex-1 min-w-[200px]">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Select Date</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center space-x-1">
+                <FiCalendar className="w-4 h-4" />
+                <span>Select Date</span>
+              </label>
               <input
                 type="date"
                 value={singleDate}
                 onChange={(e) => setSingleDate(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
               />
             </div>
           )}
@@ -433,23 +460,29 @@ function DashboardHome() {
           {filterType === 'range' && (
             <>
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center space-x-1">
+                  <FiCalendar className="w-4 h-4" />
+                  <span>Start Date</span>
+                </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   max={endDate || undefined}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
                 />
               </div>
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center space-x-1">
+                  <FiCalendar className="w-4 h-4" />
+                  <span>End Date</span>
+                </label>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   min={startDate || undefined}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
                 />
               </div>
             </>
@@ -459,9 +492,10 @@ function DashboardHome() {
             <div>
               <button
                 onClick={handleClearFilter}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center space-x-2 text-sm font-medium"
               >
-                Clear Filter
+                <FiX className="w-4 h-4" />
+                <span>Clear</span>
               </button>
             </div>
           )}
@@ -478,49 +512,71 @@ function DashboardHome() {
 
       {/* Key Metrics Cards */}
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500 hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Total Users</p>
-                <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalUsers}</p>
-                <Link to="/dashboard/users" className="text-xs text-blue-600 hover:text-blue-800 mt-1 inline-block">
-                  View all →
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Users</p>
+                <p className="text-3xl font-bold text-gray-900 mb-2">{stats.totalUsers}</p>
+                <Link 
+                  to="/dashboard/users" 
+                  className="text-xs text-blue-600 hover:text-blue-700 font-medium inline-flex items-center space-x-1 group-hover:underline"
+                >
+                  <span>View all</span>
+                  <FiArrowRight className="w-3 h-3" />
                 </Link>
               </div>
-              <div className="text-4xl">👥</div>
+              <div className="p-3 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors">
+                <FiUsers className="w-6 h-6 text-blue-600" />
+              </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500 hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Total Orders</p>
-                <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalOrders}</p>
-                <Link to="/dashboard/orders" className="text-xs text-green-600 hover:text-green-800 mt-1 inline-block">
-                  View all →
+          
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Orders</p>
+                <p className="text-3xl font-bold text-gray-900 mb-2">{stats.totalOrders}</p>
+                <Link 
+                  to="/dashboard/orders" 
+                  className="text-xs text-green-600 hover:text-green-700 font-medium inline-flex items-center space-x-1 group-hover:underline"
+                >
+                  <span>View all</span>
+                  <FiArrowRight className="w-3 h-3" />
                 </Link>
               </div>
-              <div className="text-4xl">🛒</div>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500 hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Total Revenue</p>
-                <p className="text-3xl font-bold text-gray-800 mt-2">₱{stats.totalRevenue.toLocaleString()}</p>
-                <p className="text-xs text-gray-500 mt-1">Avg: ₱{Math.round(stats.averageOrderValue).toLocaleString()}</p>
+              <div className="p-3 bg-green-50 rounded-lg group-hover:bg-green-100 transition-colors">
+                <FiShoppingCart className="w-6 h-6 text-green-600" />
               </div>
-              <div className="text-4xl">💰</div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500 hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Products</p>
-                <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalProducts}</p>
+          
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Revenue</p>
+                <p className="text-3xl font-bold text-gray-900 mb-1">₱{stats.totalRevenue.toLocaleString()}</p>
+                <p className="text-xs text-gray-500 mt-1 flex items-center space-x-1">
+                  <FiTrendingUp className="w-3 h-3" />
+                  <span>Avg: ₱{Math.round(stats.averageOrderValue).toLocaleString()}</span>
+                </p>
+              </div>
+              <div className="p-3 bg-amber-50 rounded-lg group-hover:bg-amber-100 transition-colors">
+                <FiDollarSign className="w-6 h-6 text-amber-600" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Products</p>
+                <p className="text-3xl font-bold text-gray-900 mb-1">{stats.totalProducts}</p>
                 <p className="text-xs text-gray-500 mt-1">{stats.availableProducts} available</p>
               </div>
-              <div className="text-4xl">📦</div>
+              <div className="p-3 bg-orange-50 rounded-lg group-hover:bg-orange-100 transition-colors">
+                <FiPackage className="w-6 h-6 text-orange-600" />
+              </div>
             </div>
           </div>
         </div>
@@ -528,10 +584,13 @@ function DashboardHome() {
 
       {/* Charts Section */}
       {stats && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Revenue & Orders Bar Chart */}
-          <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-6">Revenue & Orders (Last 7 Days)</h2>
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center space-x-2 mb-6">
+              <FiTrendingUp className="w-5 h-5 text-gray-600" />
+              <h2 className="text-xl font-semibold text-gray-900">Revenue & Orders (Last 7 Days)</h2>
+            </div>
             {chartData.some(d => d.revenue > 0 || d.orders > 0) ? (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart
@@ -593,8 +652,11 @@ function DashboardHome() {
           </div>
 
           {/* Order Status Pie Chart */}
-          <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-6">Order Status Distribution</h2>
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center space-x-2 mb-6">
+              <FiShoppingCart className="w-5 h-5 text-gray-600" />
+              <h2 className="text-xl font-semibold text-gray-900">Order Status Distribution</h2>
+            </div>
             {stats.statusCounts && Object.keys(stats.statusCounts).length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
@@ -644,29 +706,39 @@ function DashboardHome() {
 
       {/* Recent Orders */}
       {stats && (
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-800">Recent Orders</h2>
-            <Link to="/dashboard/orders" className="text-sm text-orange-600 hover:text-orange-800">
-              View all →
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-2">
+              <FiShoppingCart className="w-5 h-5 text-gray-600" />
+              <h2 className="text-xl font-semibold text-gray-900">Recent Orders</h2>
+            </div>
+            <Link 
+              to="/dashboard/orders" 
+              className="text-sm text-orange-600 hover:text-orange-700 font-medium inline-flex items-center space-x-1 transition-colors"
+            >
+              <span>View all</span>
+              <FiArrowRight className="w-4 h-4" />
             </Link>
           </div>
           {recentOrders.length > 0 ? (
             <div className="space-y-3">
               {recentOrders.slice(0, 5).map((order) => (
-                <div key={order.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div 
+                  key={order.id} 
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 border border-transparent hover:border-gray-200 transition-all duration-200"
+                >
                   <div className="flex items-center space-x-4">
-                    <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                      <span className="text-lg">🛒</span>
+                    <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-green-50 rounded-lg flex items-center justify-center border border-green-200">
+                      <FiShoppingCart className="w-5 h-5 text-green-600" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-800">{order.orderNumber || `#${order.id?.substring(0, 8)}`}</p>
-                      <p className="text-sm text-gray-500">{order.customerName || 'Unknown Customer'}</p>
+                      <p className="font-semibold text-gray-900 text-sm">{order.orderNumber || `#${order.id?.substring(0, 8)}`}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">{order.customerName || 'Unknown Customer'}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-gray-900">₱{order.orderSummary?.totalAmount?.toLocaleString() || '0'}</p>
-                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(order.status)}`}>
+                    <p className="text-sm font-bold text-gray-900 mb-1">₱{order.orderSummary?.totalAmount?.toLocaleString() || '0'}</p>
+                    <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${getStatusColor(order.status)}`}>
                       {order.status || 'N/A'}
                     </span>
                   </div>
@@ -674,7 +746,10 @@ function DashboardHome() {
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-8">No recent orders</p>
+            <div className="text-center py-12">
+              <FiShoppingCart className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <p className="text-gray-500 text-sm">No recent orders</p>
+            </div>
           )}
         </div>
       )}
