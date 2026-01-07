@@ -282,13 +282,7 @@ function Users() {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteConfirm(user)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        Delete
-                      </button>
+                     
                     </td>
                   </tr>
                 ))}

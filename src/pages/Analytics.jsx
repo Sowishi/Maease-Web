@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBriefcase, FiDownload, FiFileText } from 'react-icons/fi'
+import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBriefcase, FiDownload, FiFileText, FiCalendar, FiFilter, FiX } from 'react-icons/fi'
 
 function Analytics() {
   const [analytics, setAnalytics] = useState({
@@ -12,6 +12,9 @@ function Analytics() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [stats, setStats] = useState(null)
+  const [filterType, setFilterType] = useState('none') // 'none', 'single', 'range'
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -49,10 +52,56 @@ function Analytics() {
     if (analytics.orders.length > 0 || analytics.products.length > 0 || analytics.users.length > 0) {
       calculateStats()
     }
-  }, [analytics])
+  }, [analytics, filterType, startDate, endDate])
+
+  // Helper function to convert timestamp to Date
+  const getDateFromTimestamp = (timestamp) => {
+    if (!timestamp) return null
+    if (timestamp.toDate) return timestamp.toDate()
+    if (timestamp.seconds) return new Date(timestamp.seconds * 1000)
+    if (typeof timestamp === 'string' || typeof timestamp === 'number') return new Date(timestamp)
+    if (timestamp instanceof Date) return timestamp
+    return null
+  }
+
+  // Filter orders based on date range
+  const getFilteredOrders = () => {
+    let filteredOrders = analytics.orders
+
+    if (filterType === 'none') {
+      return filteredOrders
+    }
+
+    if (filterType === 'range') {
+      if (!startDate && !endDate) return filteredOrders
+      
+      const start = startDate ? new Date(startDate) : null
+      if (start) start.setHours(0, 0, 0, 0)
+      
+      const end = endDate ? new Date(endDate) : null
+      if (end) end.setHours(23, 59, 59, 999)
+
+      return filteredOrders.filter(order => {
+        const orderDate = getDateFromTimestamp(order.createdAt)
+        if (!orderDate) return false
+        
+        if (start && end) {
+          return orderDate >= start && orderDate <= end
+        } else if (start) {
+          return orderDate >= start
+        } else if (end) {
+          return orderDate <= end
+        }
+        return true
+      })
+    }
+
+    return filteredOrders
+  }
 
   const calculateStats = () => {
-    const orders = analytics.orders
+    const filteredOrders = getFilteredOrders()
+    const orders = filteredOrders
     const products = analytics.products
     const users = analytics.users
 
@@ -148,9 +197,16 @@ function Analytics() {
     )
   }
 
+  const handleClearFilter = () => {
+    setFilterType('none')
+    setStartDate('')
+    setEndDate('')
+  }
+
   const generateReport = () => {
     const reportWindow = window.open('', '_blank')
-    const reportDate = new Date().toLocaleDateString('en-US', { 
+    const now = new Date()
+    const reportDate = now.toLocaleDateString('en-US', { 
       year: 'numeric', 
       month: 'long', 
       day: 'numeric',
@@ -158,10 +214,81 @@ function Analytics() {
       minute: '2-digit'
     })
 
-    const statusDistribution = Object.entries(stats.statusCounts)
+    // Get filtered data for report
+    const filteredOrders = getFilteredOrders()
+    
+    // Calculate stats from filtered data
+    const reportTotalRevenue = filteredOrders.reduce((sum, order) => {
+      return sum + (order.orderSummary?.totalAmount || 0)
+    }, 0)
+    const reportTotalOrders = filteredOrders.length
+    
+    const reportStatusCounts = {}
+    filteredOrders.forEach(order => {
+      const status = order.status || 'unknown'
+      reportStatusCounts[status] = (reportStatusCounts[status] || 0) + 1
+    })
+
+    const reportBuyerStats = {}
+    filteredOrders.forEach(order => {
+      const customerName = order.customerName || 'Unknown Customer'
+      const orderAmount = order.orderSummary?.totalAmount || 0
+      
+      if (!reportBuyerStats[customerName]) {
+        reportBuyerStats[customerName] = {
+          name: customerName,
+          totalSpent: 0,
+          orderCount: 0
+        }
+      }
+      
+      reportBuyerStats[customerName].totalSpent += orderAmount
+      reportBuyerStats[customerName].orderCount += 1
+    })
+
+    const reportTopBuyers = Object.values(reportBuyerStats)
+      .sort((a, b) => b.totalSpent - a.totalSpent)
+      .slice(0, 5)
+
+    const reportTotalItemsSold = filteredOrders.reduce((sum, order) => {
+      const items = order.items || order.orderSummary?.items || []
+      return sum + items.reduce((itemSum, item) => itemSum + (item.quantity || 0), 0)
+    }, 0)
+
+    // Date range text for report
+    let dateRangeText = 'All Time'
+    if (filterType === 'range') {
+      if (startDate && endDate) {
+        const startDateStr = new Date(startDate).toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric'
+        })
+        const endDateStr = new Date(endDate).toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric'
+        })
+        dateRangeText = `${startDateStr} - ${endDateStr}`
+      } else if (startDate) {
+        dateRangeText = `From ${new Date(startDate).toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric'
+        })}`
+      } else if (endDate) {
+        dateRangeText = `Until ${new Date(endDate).toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric'
+        })}`
+      }
+    }
+
+    const statusDistribution = Object.entries(reportStatusCounts)
       .map(([status, count]) => {
-        const percentage = stats.totalOrders > 0 
-          ? ((count / stats.totalOrders) * 100).toFixed(1) 
+        const percentage = reportTotalOrders > 0 
+          ? ((count / reportTotalOrders) * 100).toFixed(1) 
           : '0.0'
         return `<tr>
           <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${status.charAt(0).toUpperCase() + status.slice(1)}</td>
@@ -170,8 +297,8 @@ function Analytics() {
         </tr>`
       }).join('')
 
-    const topBuyersTable = stats.topBuyers && stats.topBuyers.length > 0
-      ? stats.topBuyers.map((buyer, index) => `
+    const topBuyersTable = reportTopBuyers && reportTopBuyers.length > 0
+      ? reportTopBuyers.map((buyer, index) => `
         <tr>
           <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${index + 1}</td>
           <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${buyer.name}</td>
@@ -299,6 +426,7 @@ function Analytics() {
         <div class="header">
           <h1>System Summary Report</h1>
           <p>Generated on ${reportDate}</p>
+          <p style="margin-top: 10px; font-weight: 600; color: #374151;">Date Range: ${dateRangeText}</p>
         </div>
 
         <div class="section">
@@ -306,11 +434,11 @@ function Analytics() {
           <div class="metrics-grid">
             <div class="metric-card">
               <div class="metric-label">Total Revenue</div>
-              <div class="metric-value">₱${stats.totalRevenue.toLocaleString()}</div>
+              <div class="metric-value">₱${reportTotalRevenue.toLocaleString()}</div>
             </div>
             <div class="metric-card">
               <div class="metric-label">Total Orders</div>
-              <div class="metric-value">${stats.totalOrders}</div>
+              <div class="metric-value">${reportTotalOrders}</div>
             </div>
             <div class="metric-card">
               <div class="metric-label">Total Users</div>
@@ -318,7 +446,7 @@ function Analytics() {
             </div>
             <div class="metric-card">
               <div class="metric-label">Items Sold</div>
-              <div class="metric-value">${stats.totalItemsSold}</div>
+              <div class="metric-value">${reportTotalItemsSold}</div>
             </div>
             <div class="metric-card">
               <div class="metric-label">Available Corn Sacks</div>
@@ -333,6 +461,7 @@ function Analytics() {
 
         <div class="section">
           <h2 class="section-title">Order Status Distribution</h2>
+          ${Object.keys(reportStatusCounts).length > 0 ? `
           <table>
             <thead>
               <tr>
@@ -345,6 +474,7 @@ function Analytics() {
               ${statusDistribution}
             </tbody>
           </table>
+          ` : '<p style="text-align: center; color: #6b7280; padding: 20px;">No order data available for selected date range</p>'}
         </div>
 
         <div class="section">
@@ -408,6 +538,80 @@ function Analytics() {
           <span>Generate Report</span>
           <FiDownload className="w-4 h-4" />
         </button>
+      </div>
+
+      {/* Date Filter Section */}
+      <div className="bg-white rounded-lg shadow-md p-6 mb-6 border border-gray-200">
+        <div className="flex items-center space-x-2 mb-4">
+          <FiFilter className="w-5 h-5 text-yellow-600" />
+          <h2 className="text-lg font-semibold text-gray-800">Report Date Range</h2>
+        </div>
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Filter Type</label>
+            <select
+              value={filterType}
+              onChange={(e) => {
+                setFilterType(e.target.value)
+                if (e.target.value === 'none') {
+                  handleClearFilter()
+                }
+              }}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+            >
+              <option value="none">All Time</option>
+              <option value="range">Date Range</option>
+            </select>
+          </div>
+
+          {filterType === 'range' && (
+            <>
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  max={endDate || undefined}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                />
+              </div>
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  min={startDate || undefined}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                />
+              </div>
+              <div>
+                <button
+                  onClick={handleClearFilter}
+                  className="flex items-center space-x-2 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                >
+                  <FiX className="w-4 h-4" />
+                  <span>Clear</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+        {filterType !== 'none' && (
+          <div className="mt-4 text-sm text-gray-600 flex items-center space-x-2">
+            <FiCalendar className="w-4 h-4" />
+            <span>
+              {startDate && endDate 
+                ? `Showing data from ${new Date(startDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} to ${new Date(endDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`
+                : startDate 
+                ? `Showing data from ${new Date(startDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} onwards`
+                : endDate
+                ? `Showing data until ${new Date(endDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`
+                : 'Select date range'}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Key Metrics Cards */}

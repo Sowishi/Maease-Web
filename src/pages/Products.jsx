@@ -261,12 +261,7 @@ function Products() {
                     >
                       Edit
                     </button>
-                    <button
-                      onClick={() => setDeleteConfirm(product)}
-                      className="px-4 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors text-sm"
-                    >
-                      Delete
-                    </button>
+                   
                   </div>
                 </div>
               </div>
