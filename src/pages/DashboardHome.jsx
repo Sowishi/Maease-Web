@@ -570,9 +570,9 @@ function DashboardHome() {
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group border-l-4 border-l-yellow-400">
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Products</p>
+                <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Corn Inventory</p>
                 <p className="text-3xl font-bold text-gray-900 mb-1">{stats.totalProducts}</p>
-                <p className="text-xs text-gray-500 mt-1">{stats.availableProducts} available</p>
+                <p className="text-xs text-gray-500 mt-1">{stats.availableProducts} sacks available</p>
               </div>
               <div className="p-3 bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg group-hover:from-yellow-100 group-hover:to-amber-100 transition-colors">
                 <FiPackage className="w-6 h-6 text-yellow-600" />

@@ -7,7 +7,7 @@ function ProductForm({ product, onClose, onSave }) {
     category: 'General',
     price: '',
     quantity: '',
-    unit: 'pcs',
+    unit: 'sacks',
     farmerId: '',
     farmerName: '',
     image: '',
@@ -26,7 +26,7 @@ function ProductForm({ product, onClose, onSave }) {
         category: product.category || 'General',
         price: product.price || '',
         quantity: product.quantity || '',
-        unit: product.unit || 'pcs',
+        unit: product.unit || 'sacks',
         farmerId: product.farmerId || '',
         farmerName: product.farmerName || '',
         image: product.image || '',
@@ -54,7 +54,7 @@ function ProductForm({ product, onClose, onSave }) {
       await onSave(formData)
       onClose()
     } catch (err) {
-      setError(err.message || 'Failed to save product')
+      setError(err.message || 'Failed to save inventory item')
     } finally {
       setLoading(false)
     }
@@ -64,8 +64,8 @@ function ProductForm({ product, onClose, onSave }) {
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-gray-800">
-            {product ? 'Edit Product' : 'Add New Product'}
+          <h2 className="text-2xl font-bold text-gray-900">
+            {product ? 'Edit Inventory Item' : 'Add New Inventory Item'}
           </h2>
           <button
             onClick={onClose}
@@ -85,7 +85,7 @@ function ProductForm({ product, onClose, onSave }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Product Name *
+                Item Name *
               </label>
               <input
                 type="text"
@@ -93,8 +93,8 @@ function ProductForm({ product, onClose, onSave }) {
                 value={formData.name}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
-                placeholder="Enter product name"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
+                placeholder="Enter corn item name"
               />
             </div>
 
@@ -107,8 +107,8 @@ function ProductForm({ product, onClose, onSave }) {
                 value={formData.description}
                 onChange={handleChange}
                 rows="3"
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
-                placeholder="Enter product description"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
+                placeholder="Enter item description"
               />
             </div>
 
@@ -120,7 +120,7 @@ function ProductForm({ product, onClose, onSave }) {
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
               >
                 <option value="General">General</option>
                 <option value="Vegetables">Vegetables</option>
@@ -143,14 +143,14 @@ function ProductForm({ product, onClose, onSave }) {
                 required
                 min="0"
                 step="0.01"
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
                 placeholder="0.00"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Quantity
+                Stock (Sacks)
               </label>
               <input
                 type="number"
@@ -158,7 +158,7 @@ function ProductForm({ product, onClose, onSave }) {
                 value={formData.quantity}
                 onChange={handleChange}
                 min="0"
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
                 placeholder="0"
               />
             </div>
@@ -171,10 +171,11 @@ function ProductForm({ product, onClose, onSave }) {
                 name="unit"
                 value={formData.unit}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
               >
-                <option value="pcs">pcs</option>
+                <option value="sacks">sacks</option>
                 <option value="kg">kg</option>
+                <option value="pcs">pcs</option>
                 <option value="g">g</option>
                 <option value="L">L</option>
                 <option value="mL">mL</option>
@@ -193,7 +194,7 @@ function ProductForm({ product, onClose, onSave }) {
                 value={formData.farmerId}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
                 placeholder="Enter farmer ID"
               />
             </div>
@@ -207,7 +208,7 @@ function ProductForm({ product, onClose, onSave }) {
                 name="farmerName"
                 value={formData.farmerName}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-400 focus:ring-4 focus:ring-orange-100 transition-all duration-200 outline-none"
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-200 outline-none"
                 placeholder="Enter farmer name"
               />
             </div>
@@ -221,7 +222,7 @@ function ProductForm({ product, onClose, onSave }) {
                   onChange={handleChange}
                   className="w-5 h-5 text-orange-500 rounded focus:ring-orange-400"
                 />
-                <span className="text-sm font-medium text-gray-700">Product is available</span>
+                <span className="text-sm font-medium text-gray-700">Item is available</span>
               </label>
             </div>
           </div>
@@ -238,7 +239,7 @@ function ProductForm({ product, onClose, onSave }) {
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2 bg-gradient-to-r from-orange-400 to-amber-500 text-white rounded-lg hover:from-orange-500 hover:to-amber-600 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2 bg-gradient-to-r from-yellow-500 to-amber-500 text-white rounded-lg hover:from-yellow-600 hover:to-amber-600 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center space-x-2">
@@ -246,7 +247,7 @@ function ProductForm({ product, onClose, onSave }) {
                   <span>Saving...</span>
                 </span>
               ) : (
-                product ? 'Update Product' : 'Create Product'
+                product ? 'Update Item' : 'Create Item'
               )}
             </button>
           </div>

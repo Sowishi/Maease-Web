@@ -21,7 +21,7 @@ function Dashboard() {
   const menuItems = [
     { path: '/dashboard', label: 'Dashboard', icon: FiLayout },
     { path: '/dashboard/users', label: 'Users', icon: FiUsers },
-    { path: '/dashboard/products', label: 'Products', icon: FiPackage },
+    { path: '/dashboard/products', label: 'Inventory', icon: FiPackage },
     { path: '/dashboard/orders', label: 'Orders', icon: FiShoppingCart },
     { path: '/dashboard/analytics', label: 'Summary', icon: FiBarChart2 },
     { path: '/dashboard/delivery-fees', label: 'Delivery Fees', icon: FiTruck },
@@ -122,7 +122,7 @@ function Dashboard() {
             <h2 className="text-2xl font-bold text-white">
               {location.pathname === '/dashboard' && 'Dashboard'}
               {location.pathname === '/dashboard/users' && 'Users'}
-              {location.pathname === '/dashboard/products' && 'Products'}
+              {location.pathname === '/dashboard/products' && 'Inventory'}
               {location.pathname === '/dashboard/orders' && 'Orders'}
               {location.pathname === '/dashboard/analytics' && 'Summary'}
               {location.pathname === '/dashboard/delivery-fees' && 'Delivery Fees'}
