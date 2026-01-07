@@ -167,22 +167,344 @@ function Orders() {
 
   const filteredOrders = getFilteredOrders()
 
-  const handleDeleteOrder = async (orderId, orderNumber) => {
-    if (!window.confirm(`Are you sure you want to delete order ${orderNumber || `#${orderId?.substring(0, 8)}`}? This action cannot be undone.`)) {
-      return
+  const handlePrintOrder = (order) => {
+    const printWindow = window.open('', '_blank')
+    const items = order.items || order.orderSummary?.items || []
+    const deliveryAddress = order.deliveryAddress || {}
+    const orderSummary = order.orderSummary || {}
+    const paymentMethod = order.paymentMethod || {}
+
+    const formatDateForPrint = (timestamp) => {
+      if (!timestamp) return 'N/A'
+      try {
+        let date
+        if (timestamp.toDate) {
+          date = timestamp.toDate()
+        } else if (timestamp.seconds) {
+          date = new Date(timestamp.seconds * 1000)
+        } else if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+          date = new Date(timestamp)
+        } else if (timestamp instanceof Date) {
+          date = timestamp
+        } else {
+          return 'N/A'
+        }
+        
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      } catch (error) {
+        return 'N/A'
+      }
     }
 
-    try {
-      const result = await ordersService.delete(orderId)
-      
-      if (result.success) {
-        // Refresh the orders list
-        fetchOrders()
-      }
-    } catch (err) {
-      console.error('Error deleting order:', err)
-      alert('Failed to delete order: ' + err.message)
-    }
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Order ${order.orderNumber || order.id}</title>
+          <style>
+            @media print {
+              body { margin: 0; padding: 20px; }
+              .no-print { display: none; }
+            }
+            body {
+              font-family: Arial, sans-serif;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 20px;
+              color: #333;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 3px solid #f97316;
+              padding-bottom: 20px;
+              margin-bottom: 30px;
+            }
+            .header h1 {
+              color: #f97316;
+              margin: 0;
+              font-size: 28px;
+            }
+            .header p {
+              margin: 5px 0;
+              color: #666;
+            }
+            .section {
+              margin-bottom: 25px;
+              padding: 15px;
+              background-color: #f9fafb;
+              border-radius: 8px;
+            }
+            .section h2 {
+              color: #1f2937;
+              margin-top: 0;
+              margin-bottom: 15px;
+              font-size: 18px;
+              border-bottom: 2px solid #e5e7eb;
+              padding-bottom: 8px;
+            }
+            .info-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 15px;
+            }
+            .info-item {
+              margin-bottom: 10px;
+            }
+            .info-label {
+              font-size: 12px;
+              color: #6b7280;
+              text-transform: uppercase;
+              margin-bottom: 4px;
+            }
+            .info-value {
+              font-size: 14px;
+              font-weight: 600;
+              color: #111827;
+            }
+            .items-table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 10px;
+            }
+            .items-table th,
+            .items-table td {
+              padding: 12px;
+              text-align: left;
+              border-bottom: 1px solid #e5e7eb;
+            }
+            .items-table th {
+              background-color: #f3f4f6;
+              font-weight: 600;
+              color: #374151;
+            }
+            .items-table tr:last-child td {
+              border-bottom: none;
+            }
+            .summary {
+              background-color: #fff7ed;
+              border: 2px solid #f97316;
+              padding: 20px;
+              border-radius: 8px;
+            }
+            .summary-row {
+              display: flex;
+              justify-content: space-between;
+              padding: 8px 0;
+              font-size: 14px;
+            }
+            .summary-total {
+              border-top: 2px solid #f97316;
+              margin-top: 10px;
+              padding-top: 10px;
+              font-size: 18px;
+              font-weight: bold;
+              color: #f97316;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 6px 12px;
+              border-radius: 20px;
+              font-size: 12px;
+              font-weight: 600;
+              text-transform: uppercase;
+            }
+            .status-confirmed { background-color: #dbeafe; color: #1e40af; }
+            .status-pending { background-color: #fef3c7; color: #92400e; }
+            .status-processing { background-color: #f3e8ff; color: #6b21a8; }
+            .status-shipped { background-color: #e0e7ff; color: #3730a3; }
+            .status-delivered { background-color: #d1fae5; color: #065f46; }
+            .status-cancelled { background-color: #fee2e2; color: #991b1b; }
+            .print-button {
+              text-align: center;
+              margin-top: 30px;
+            }
+            .print-button button {
+              background-color: #f97316;
+              color: white;
+              border: none;
+              padding: 12px 30px;
+              font-size: 16px;
+              border-radius: 6px;
+              cursor: pointer;
+            }
+            .print-button button:hover {
+              background-color: #ea580c;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>MaEase Order Receipt</h1>
+            <p>Order Number: ${order.orderNumber || `#${order.id?.substring(0, 8)}`}</p>
+            <p>Date: ${formatDateForPrint(order.createdAt)}</p>
+          </div>
+
+          <div class="section">
+            <h2>Order Status</h2>
+            <span class="status-badge status-${(order.status || 'pending').toLowerCase()}">${order.status || 'N/A'}</span>
+          </div>
+
+          <div class="section">
+            <h2>Customer Information</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Customer Name</div>
+                <div class="info-value">${order.customerName || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Customer ID</div>
+                <div class="info-value">${order.customerId || 'N/A'}</div>
+              </div>
+            </div>
+          </div>
+
+          ${Object.keys(deliveryAddress).length > 0 ? `
+          <div class="section">
+            <h2>Delivery Address</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Full Name</div>
+                <div class="info-value">${deliveryAddress.fullName || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Phone Number</div>
+                <div class="info-value">${deliveryAddress.phoneNumber || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Address Line 1</div>
+                <div class="info-value">${deliveryAddress.addressLine1 || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Address Line 2</div>
+                <div class="info-value">${deliveryAddress.addressLine2 || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">City</div>
+                <div class="info-value">${deliveryAddress.city || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Region</div>
+                <div class="info-value">${deliveryAddress.region || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Postal Code</div>
+                <div class="info-value">${deliveryAddress.postalCode || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Label</div>
+                <div class="info-value">${deliveryAddress.label || 'N/A'}</div>
+              </div>
+            </div>
+          </div>
+          ` : ''}
+
+          ${items.length > 0 ? `
+          <div class="section">
+            <h2>Order Items</h2>
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Product Name</th>
+                  <th>Quantity</th>
+                  <th>Unit Price</th>
+                  <th>Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(item => `
+                  <tr>
+                    <td>${item.product?.name || 'Unknown Product'}</td>
+                    <td>${item.quantity || 0}</td>
+                    <td>₱${(item.product?.price || 0).toLocaleString()}</td>
+                    <td>₱${((item.quantity || 0) * (item.product?.price || 0)).toLocaleString()}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+
+          <div class="section summary">
+            <h2>Order Summary</h2>
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span>₱${orderSummary.subtotal?.toLocaleString() || '0'}</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Fee:</span>
+              <span>₱${orderSummary.deliveryFee?.toLocaleString() || '0'}</span>
+            </div>
+            <div class="summary-row">
+              <span>Processing Fee:</span>
+              <span>₱${orderSummary.processingFee?.toLocaleString() || '0'}</span>
+            </div>
+            <div class="summary-row summary-total">
+              <span>Total Amount:</span>
+              <span>₱${orderSummary.totalAmount?.toLocaleString() || '0'}</span>
+            </div>
+          </div>
+
+          ${Object.keys(paymentMethod).length > 0 ? `
+          <div class="section">
+            <h2>Payment Method</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Payment Type</div>
+                <div class="info-value">${paymentMethod.name || 'N/A'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Type</div>
+                <div class="info-value">${paymentMethod.type || 'N/A'}</div>
+              </div>
+              <div class="info-item" style="grid-column: 1 / -1;">
+                <div class="info-label">Description</div>
+                <div class="info-value">${paymentMethod.description || 'N/A'}</div>
+              </div>
+            </div>
+          </div>
+          ` : ''}
+
+          <div class="section">
+            <h2>Order Dates</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Created At</div>
+                <div class="info-value">${formatDateForPrint(order.createdAt)}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Updated At</div>
+                <div class="info-value">${formatDateForPrint(order.updatedAt)}</div>
+              </div>
+              ${order.estimatedDelivery ? `
+              <div class="info-item">
+                <div class="info-label">Estimated Delivery</div>
+                <div class="info-value">${formatDateForPrint(order.estimatedDelivery)}</div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="print-button no-print">
+            <button onclick="window.print()">Print Receipt</button>
+          </div>
+
+          <script>
+            window.onload = function() {
+              window.print();
+            }
+          </script>
+        </body>
+      </html>
+    `
+
+    printWindow.document.write(printContent)
+    printWindow.document.close()
   }
 
   if (loading) {
@@ -372,10 +694,12 @@ function Orders() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteOrder(order.id, order.orderNumber)}
-                          className="text-red-600 hover:text-red-900"
+                          onClick={() => handlePrintOrder(order)}
+                          className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
+                          title="Print Order Receipt"
                         >
-                          Delete
+                          <span>🖨️</span>
+                          <span>Print</span>
                         </button>
                       </div>
                     </td>
