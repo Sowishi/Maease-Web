@@ -244,12 +244,7 @@ function Products() {
                     <span className="text-gray-500">Quantity:</span>
                     <span className="font-medium text-gray-800">{product.quantity || 0} {product.unit || 'pcs'}</span>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500">Rating:</span>
-                    <span className="font-medium text-gray-800">
-                      ⭐ {product.rating || 0} ({product.reviews || 0} reviews)
-                    </span>
-                  </div>
+                 
                 </div>
 
                 <div className="pt-4 border-t border-gray-200 flex items-center justify-between">
