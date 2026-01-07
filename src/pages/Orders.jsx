@@ -172,8 +172,8 @@ function Orders() {
     const items = order.items || order.orderSummary?.items || []
     const deliveryAddress = order.deliveryAddress || {}
     const orderSummary = order.orderSummary || {}
-    const paymentMethod = order.paymentMethod || {}
-
+    const now = new Date()
+    
     const formatDateForPrint = (timestamp) => {
       if (!timestamp) return 'N/A'
       try {
@@ -192,311 +192,420 @@ function Orders() {
         
         return date.toLocaleDateString('en-US', {
           year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
+          month: '2-digit',
+          day: '2-digit'
         })
       } catch (error) {
         return 'N/A'
       }
     }
 
+    const formatFullDate = (timestamp) => {
+      if (!timestamp) return 'N/A'
+      try {
+        let date
+        if (timestamp.toDate) {
+          date = timestamp.toDate()
+        } else if (timestamp.seconds) {
+          date = new Date(timestamp.seconds * 1000)
+        } else if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+          date = new Date(timestamp)
+        } else if (timestamp instanceof Date) {
+          date = timestamp
+        } else {
+          return 'N/A'
+        }
+        
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        })
+      } catch (error) {
+        return 'N/A'
+      }
+    }
+
+    // Calculate totals
+    const subtotal = orderSummary.subtotal || 0
+    const discount = 0 // No discount applied
+    const subtotalLessDiscount = subtotal - discount
+    const shippingHandling = (orderSummary.deliveryFee || 0) + (orderSummary.processingFee || 0)
+    const taxRate = 0.086 // 8.60%
+    const salesTax = (subtotalLessDiscount * taxRate)
+    const total = subtotalLessDiscount + shippingHandling 
+
+    // Generate PO number and dates
+    const orderDate = formatDateForPrint(order.createdAt)
+    const poNumber = `PO-${order.id?.substring(0, 8).toUpperCase() || Date.now().toString().slice(-8)}`
+    const deliveryDate = order.estimatedDelivery 
+      ? formatFullDate(order.estimatedDelivery)
+      : new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        })
+
+    // Items table rows
+    const itemsRows = items.length > 0
+      ? items.map((item, index) => {
+          const itemNumber = item.product?.id?.substring(0, 8) || `${index + 1}-${Date.now()}`
+          const description = item.product?.name || 'Unknown Item'
+          const quantity = item.quantity || 0
+          const unitPrice = item.product?.price || item.price || 0
+          const totalPrice = quantity * unitPrice
+          
+          return `
+            <tr style="background-color: ${index % 2 === 0 ? '#ffffff' : '#f9fafb'};">
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${itemNumber}</td>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${description}</td>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${quantity}</td>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">₱${unitPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">₱${totalPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            </tr>
+          `
+        }).join('')
+      : '<tr><td colspan="5" style="padding: 12px; text-align: center; color: #6b7280;">No items available</td></tr>'
+
     const printContent = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Order ${order.orderNumber || order.id}</title>
+          <title>Purchase Order - ${poNumber}</title>
           <style>
             @media print {
-              body { margin: 0; padding: 20px; }
+              body { margin: 0; padding: 0; }
               .no-print { display: none; }
             }
+            * {
+              box-sizing: border-box;
+            }
             body {
-              font-family: Arial, sans-serif;
-              max-width: 800px;
-              margin: 0 auto;
-              padding: 20px;
-              color: #333;
-            }
-            .header {
-              text-align: center;
-              border-bottom: 3px solid #f97316;
-              padding-bottom: 20px;
-              margin-bottom: 30px;
-            }
-            .header h1 {
-              color: #f97316;
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
               margin: 0;
+              padding: 20px 40px;
+              color: #111827;
+              background: #fff;
+              font-size: 14px;
+            }
+            .yellow-bar {
+              width: 100%;
+              height: 4px;
+              background-color: #eab308;
+              margin-bottom: 20px;
+            }
+            .header-section {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              margin-bottom: 20px;
+              padding-bottom: 15px;
+              border-bottom: 1px solid #e5e7eb;
+            }
+            .company-info {
+              flex: 1;
+            }
+            .company-name {
               font-size: 28px;
+              font-weight: 700;
+              color: #111827;
+              margin-bottom: 8px;
             }
-            .header p {
-              margin: 5px 0;
-              color: #666;
-            }
-            .section {
-              margin-bottom: 25px;
-              padding: 15px;
-              background-color: #f9fafb;
-              border-radius: 8px;
-            }
-            .section h2 {
-              color: #1f2937;
-              margin-top: 0;
-              margin-bottom: 15px;
-              font-size: 18px;
-              border-bottom: 2px solid #e5e7eb;
-              padding-bottom: 8px;
-            }
-            .info-grid {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 15px;
-            }
-            .info-item {
-              margin-bottom: 10px;
-            }
-            .info-label {
-              font-size: 12px;
-              color: #6b7280;
-              text-transform: uppercase;
+            .company-address {
+              font-size: 13px;
+              color: #374151;
+              line-height: 1.6;
               margin-bottom: 4px;
             }
-            .info-value {
-              font-size: 14px;
-              font-weight: 600;
+            .po-info {
+              text-align: right;
+              flex: 1;
+            }
+            .po-title {
+              font-size: 28px;
+              font-weight: 700;
               color: #111827;
+              margin-bottom: 15px;
+            }
+            .po-detail {
+              font-size: 13px;
+              color: #374151;
+              margin-bottom: 6px;
+            }
+            .po-label {
+              font-weight: 600;
+              display: inline-block;
+              min-width: 100px;
+            }
+            .order-info {
+              display: flex;
+              gap: 40px;
+              margin: 20px 0;
+              padding: 15px 0;
+              border-bottom: 1px solid #e5e7eb;
+            }
+            .order-detail {
+              font-size: 13px;
+              color: #374151;
+            }
+            .order-label {
+              font-weight: 600;
+              display: inline-block;
+              min-width: 100px;
+            }
+            .vendor-ship-section {
+              display: flex;
+              gap: 40px;
+              margin: 20px 0;
+              padding: 15px 0;
+              border-bottom: 1px solid #e5e7eb;
+            }
+            .vendor-info, .ship-info {
+              flex: 1;
+            }
+            .section-title {
+              font-weight: 700;
+              font-size: 14px;
+              color: #111827;
+              margin-bottom: 10px;
+            }
+            .info-field {
+              font-size: 13px;
+              color: #6b7280;
+              margin-bottom: 6px;
+              line-height: 1.6;
+            }
+            .info-label {
+              font-weight: 600;
+              color: #374151;
             }
             .items-table {
               width: 100%;
               border-collapse: collapse;
-              margin-top: 10px;
-            }
-            .items-table th,
-            .items-table td {
-              padding: 12px;
-              text-align: left;
+              margin: 20px 0;
               border-bottom: 1px solid #e5e7eb;
             }
-            .items-table th {
+            .items-table thead {
               background-color: #f3f4f6;
-              font-weight: 600;
-              color: #374151;
             }
-            .items-table tr:last-child td {
-              border-bottom: none;
+            .items-table th {
+              padding: 12px;
+              text-align: left;
+              font-weight: 700;
+              font-size: 13px;
+              color: #111827;
+              border-bottom: 2px solid #e5e7eb;
             }
-            .summary {
-              background-color: #fff7ed;
-              border: 2px solid #f97316;
+            .items-table th:nth-child(3),
+            .items-table th:nth-child(4),
+            .items-table th:nth-child(5) {
+              text-align: right;
+            }
+            .items-table th:nth-child(3) {
+              text-align: center;
+            }
+            .items-table td {
+              padding: 12px;
+              border-bottom: 1px solid #e5e7eb;
+            }
+            .notes-totals {
+              display: flex;
+              gap: 40px;
+              margin: 20px 0;
+              padding: 15px 0;
+              border-bottom: 1px solid #e5e7eb;
+            }
+            .notes-section {
+              flex: 1;
+            }
+            .notes-box {
+              border: 1px solid #d1d5db;
+              padding: 15px;
+              min-height: 150px;
+              background-color: #ffffff;
+            }
+            .notes-line {
+              font-size: 13px;
+              color: #6b7280;
+              margin-bottom: 8px;
+            }
+            .totals-section {
+              flex: 1;
+              background-color: #f9fafb;
               padding: 20px;
-              border-radius: 8px;
+              border: 1px solid #e5e7eb;
             }
-            .summary-row {
+            .total-row {
               display: flex;
               justify-content: space-between;
-              padding: 8px 0;
-              font-size: 14px;
+              margin-bottom: 10px;
+              font-size: 13px;
+              color: #374151;
             }
-            .summary-total {
-              border-top: 2px solid #f97316;
+            .total-label {
+              font-weight: 600;
+            }
+            .total-value {
+              text-align: right;
+            }
+            .total-final {
+              font-size: 20px;
+              font-weight: 700;
+              color: #2563eb;
               margin-top: 10px;
               padding-top: 10px;
-              font-size: 18px;
-              font-weight: bold;
-              color: #f97316;
+              border-top: 2px solid #e5e7eb;
             }
-            .status-badge {
-              display: inline-block;
-              padding: 6px 12px;
-              border-radius: 20px;
-              font-size: 12px;
-              font-weight: 600;
-              text-transform: uppercase;
+            .total-final .total-value {
+              color: #2563eb;
             }
-            .status-confirmed { background-color: #dbeafe; color: #1e40af; }
-            .status-pending { background-color: #fef3c7; color: #92400e; }
-            .status-processing { background-color: #f3e8ff; color: #6b21a8; }
-            .status-shipped { background-color: #e0e7ff; color: #3730a3; }
-            .status-delivered { background-color: #d1fae5; color: #065f46; }
-            .status-cancelled { background-color: #fee2e2; color: #991b1b; }
+            .approval-section {
+              margin-top: 40px;
+              padding-top: 20px;
+              border-top: 1px solid #e5e7eb;
+            }
+            .approval-title {
+              font-weight: 700;
+              font-size: 14px;
+              color: #111827;
+              margin-bottom: 10px;
+            }
+            .approval-lines {
+              display: flex;
+              justify-content: space-between;
+              margin-top: 60px;
+              padding-top: 10px;
+              border-top: 1px solid #e5e7eb;
+            }
+            .signature-line {
+              font-size: 13px;
+              color: #374151;
+            }
             .print-button {
-              text-align: center;
-              margin-top: 30px;
-            }
-            .print-button button {
-              background-color: #f97316;
+              position: fixed;
+              top: 20px;
+              right: 20px;
+              padding: 12px 24px;
+              background: #eab308;
               color: white;
               border: none;
-              padding: 12px 30px;
-              font-size: 16px;
-              border-radius: 6px;
+              border-radius: 8px;
+              font-weight: 600;
               cursor: pointer;
+              box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+              z-index: 1000;
             }
-            .print-button button:hover {
-              background-color: #ea580c;
+            .print-button:hover {
+              background: #ca8a04;
             }
           </style>
         </head>
         <body>
-          <div class="header">
-            <h1>MaEase Order Receipt</h1>
-            <p>Order Number: ${order.orderNumber || `#${order.id?.substring(0, 8)}`}</p>
-            <p>Date: ${formatDateForPrint(order.createdAt)}</p>
+          <button class="print-button no-print" onclick="window.print()">Print / Save as PDF</button>
+          
+          <div class="yellow-bar"></div>
+
+          <div class="header-section">
+            <div class="company-info">
+              <div class="company-name">MaEase</div>
+              <div class="company-address"> Claveria, Misamis Oriental</div>
+              <div class="company-address">(123) 456-7890</div>
+            </div>
+            <div class="po-info">
+              <div class="po-title">Purchase Order</div>
+              <div class="po-detail"><span class="po-label">Date:</span>${orderDate}</div>
+              <div class="po-detail"><span class="po-label">P.O. number:</span>${poNumber}</div>
+              <div class="po-detail"><span class="po-label">Customer ID:</span>#${order.customerId?.substring(0, 8) || order.id?.substring(0, 8) || 'N/A'}</div>
+            </div>
           </div>
 
-          <div class="section">
-            <h2>Order Status</h2>
-            <span class="status-badge status-${(order.status || 'pending').toLowerCase()}">${order.status || 'N/A'}</span>
+          <div class="order-info">
+            <div class="order-detail"><span class="order-label">Delivery Date:</span>${deliveryDate}</div>
+            <div class="order-detail"><span class="order-label">Ship Via:</span>Standard Shipping</div>
+            <div class="order-detail"><span class="order-label">Terms:</span>Net 30 Days</div>
           </div>
 
-          <div class="section">
-            <h2>Customer Information</h2>
-            <div class="info-grid">
-              <div class="info-item">
-                <div class="info-label">Customer Name</div>
-                <div class="info-value">${order.customerName || 'N/A'}</div>
+          <div class="vendor-ship-section">
+            <div class="vendor-info">
+              <div class="section-title">Vendor</div>
+              <div class="info-field"><span class="info-label">Company name: MaEase Inc.</span></div>
+              <div class="info-field"><span class="info-label">Street address: Claveria, Misamis Oriental</span></div>
+              <div class="info-field"><span class="info-label">City, State, Zip: 9004</span></div>
+              <div class="info-field"><span class="info-label">Phone:</span> (123) 456-7890</div>
+              <div class="info-field"><span class="info-label">Email:</span> maease@gmail.com</div>
+            </div>
+            <div class="ship-info">
+              <div class="section-title">Ship to</div>
+              <div class="info-field"><span class="info-label">Name:</span> ${deliveryAddress.fullName || order.customerName || ''}</div>
+              <div class="info-field"><span class="info-label">Company name:</span> ${order.customerName || ''}</div>
+              <div class="info-field"><span class="info-label">Street address:</span> ${deliveryAddress.addressLine1 || ''} ${deliveryAddress.addressLine2 || ''}</div>
+              <div class="info-field"><span class="info-label">City, State, Zip:</span> ${deliveryAddress.city || ''}, ${deliveryAddress.region || ''} ${deliveryAddress.postalCode || ''}</div>
+              <div class="info-field"><span class="info-label">Phone:</span> ${deliveryAddress.phoneNumber || '(N/A)'}</div>
+            </div>
+          </div>
+
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>Item #</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit price</th>
+                <th>Total price</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsRows}
+            </tbody>
+          </table>
+
+          <div class="notes-totals">
+            <div class="notes-section">
+              <div class="section-title">Notes</div>
+              <div class="notes-box">
+                <div class="notes-line">Order Status: ${order.status || 'N/A'}</div>
+                <div class="notes-line">Payment Method: ${order.paymentMethod?.name || 'N/A'}</div>
+                <div class="notes-line">Note 3</div>
               </div>
-              <div class="info-item">
-                <div class="info-label">Customer ID</div>
-                <div class="info-value">${order.customerId || 'N/A'}</div>
+            </div>
+            <div class="totals-section">
+              <div class="total-row">
+                <span class="total-label">Subtotal:</span>
+                <span class="total-value">₱${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              <div class="total-row">
+                <span class="total-label">Discount (%):</span>
+                <span class="total-value">0.00%</span>
+              </div>
+              <div class="total-row">
+                <span class="total-label">Subtotal Less Discount:</span>
+                <span class="total-value">₱${subtotalLessDiscount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              <div class="total-row">
+                <span class="total-label">Shipping & handling:</span>
+                <span class="total-value">₱${shippingHandling.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              
+              <div class="total-row total-final">
+                <span class="total-label">Total:</span>
+                <span class="total-value">₱${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
             </div>
           </div>
 
-          ${Object.keys(deliveryAddress).length > 0 ? `
-          <div class="section">
-            <h2>Delivery Address</h2>
-            <div class="info-grid">
-              <div class="info-item">
-                <div class="info-label">Full Name</div>
-                <div class="info-value">${deliveryAddress.fullName || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Phone Number</div>
-                <div class="info-value">${deliveryAddress.phoneNumber || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Address Line 1</div>
-                <div class="info-value">${deliveryAddress.addressLine1 || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Address Line 2</div>
-                <div class="info-value">${deliveryAddress.addressLine2 || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">City</div>
-                <div class="info-value">${deliveryAddress.city || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Region</div>
-                <div class="info-value">${deliveryAddress.region || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Postal Code</div>
-                <div class="info-value">${deliveryAddress.postalCode || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Label</div>
-                <div class="info-value">${deliveryAddress.label || 'N/A'}</div>
-              </div>
+          <div class="approval-section">
+            <div class="approval-title">Approved By:</div>
+            <div class="approval-lines">
+              <div class="signature-line">Authorized Signature</div>
+              <div class="signature-line">Date</div>
             </div>
-          </div>
-          ` : ''}
-
-          ${items.length > 0 ? `
-          <div class="section">
-            <h2>Order Items</h2>
-            <table class="items-table">
-              <thead>
-                <tr>
-                  <th>Product Name</th>
-                  <th>Quantity</th>
-                  <th>Unit Price</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${items.map(item => `
-                  <tr>
-                    <td>${item.product?.name || 'Unknown Product'}</td>
-                    <td>${item.quantity || 0}</td>
-                    <td>₱${(item.product?.price || 0).toLocaleString()}</td>
-                    <td>₱${((item.quantity || 0) * (item.product?.price || 0)).toLocaleString()}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          ` : ''}
-
-          <div class="section summary">
-            <h2>Order Summary</h2>
-            <div class="summary-row">
-              <span>Subtotal:</span>
-              <span>₱${orderSummary.subtotal?.toLocaleString() || '0'}</span>
-            </div>
-            <div class="summary-row">
-              <span>Delivery Fee:</span>
-              <span>₱${orderSummary.deliveryFee?.toLocaleString() || '0'}</span>
-            </div>
-            <div class="summary-row">
-              <span>Processing Fee:</span>
-              <span>₱${orderSummary.processingFee?.toLocaleString() || '0'}</span>
-            </div>
-            <div class="summary-row summary-total">
-              <span>Total Amount:</span>
-              <span>₱${orderSummary.totalAmount?.toLocaleString() || '0'}</span>
-            </div>
-          </div>
-
-          ${Object.keys(paymentMethod).length > 0 ? `
-          <div class="section">
-            <h2>Payment Method</h2>
-            <div class="info-grid">
-              <div class="info-item">
-                <div class="info-label">Payment Type</div>
-                <div class="info-value">${paymentMethod.name || 'N/A'}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Type</div>
-                <div class="info-value">${paymentMethod.type || 'N/A'}</div>
-              </div>
-              <div class="info-item" style="grid-column: 1 / -1;">
-                <div class="info-label">Description</div>
-                <div class="info-value">${paymentMethod.description || 'N/A'}</div>
-              </div>
-            </div>
-          </div>
-          ` : ''}
-
-          <div class="section">
-            <h2>Order Dates</h2>
-            <div class="info-grid">
-              <div class="info-item">
-                <div class="info-label">Created At</div>
-                <div class="info-value">${formatDateForPrint(order.createdAt)}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Updated At</div>
-                <div class="info-value">${formatDateForPrint(order.updatedAt)}</div>
-              </div>
-              ${order.estimatedDelivery ? `
-              <div class="info-item">
-                <div class="info-label">Estimated Delivery</div>
-                <div class="info-value">${formatDateForPrint(order.estimatedDelivery)}</div>
-              </div>
-              ` : ''}
-            </div>
-          </div>
-
-          <div class="print-button no-print">
-            <button onclick="window.print()">Print Receipt</button>
           </div>
 
           <script>
             window.onload = function() {
-              window.print();
+              setTimeout(function() {
+                window.print();
+              }, 500);
             }
           </script>
         </body>
