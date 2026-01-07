@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
 import { Link } from 'react-router-dom'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 function DashboardHome() {
   const [dashboardData, setDashboardData] = useState({
@@ -12,6 +12,10 @@ function DashboardHome() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [stats, setStats] = useState(null)
+  const [filterType, setFilterType] = useState('none') // 'none', 'single', 'range'
+  const [singleDate, setSingleDate] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -49,12 +53,124 @@ function DashboardHome() {
     if (dashboardData.orders.length > 0 || dashboardData.products.length > 0 || dashboardData.users.length > 0) {
       calculateStats()
     }
-  }, [dashboardData])
+  }, [dashboardData, filterType, singleDate, startDate, endDate])
+
+  // Helper function to convert timestamp to Date
+  const getDateFromTimestamp = (timestamp) => {
+    if (!timestamp) return null
+    if (timestamp.toDate) return timestamp.toDate()
+    if (timestamp.seconds) return new Date(timestamp.seconds * 1000)
+    if (typeof timestamp === 'string' || typeof timestamp === 'number') return new Date(timestamp)
+    if (timestamp instanceof Date) return timestamp
+    return null
+  }
+
+  // Filter orders based on date filter
+  const getFilteredOrders = () => {
+    let orders = dashboardData.orders
+
+    if (filterType === 'none') {
+      return orders
+    }
+
+    if (filterType === 'single' && singleDate) {
+      const filterDate = new Date(singleDate)
+      filterDate.setHours(0, 0, 0, 0)
+      const nextDay = new Date(filterDate)
+      nextDay.setDate(nextDay.getDate() + 1)
+
+      return orders.filter(order => {
+        const orderDate = getDateFromTimestamp(order.createdAt)
+        if (!orderDate) return false
+        orderDate.setHours(0, 0, 0, 0)
+        return orderDate >= filterDate && orderDate < nextDay
+      })
+    }
+
+    if (filterType === 'range') {
+      if (!startDate && !endDate) return orders
+      
+      const start = startDate ? new Date(startDate) : null
+      const end = endDate ? new Date(endDate) : null
+      
+      if (start) start.setHours(0, 0, 0, 0)
+      if (end) {
+        end.setHours(23, 59, 59, 999)
+      }
+
+      return orders.filter(order => {
+        const orderDate = getDateFromTimestamp(order.createdAt)
+        if (!orderDate) return false
+        
+        if (start && end) {
+          return orderDate >= start && orderDate <= end
+        } else if (start) {
+          return orderDate >= start
+        } else if (end) {
+          return orderDate <= end
+        }
+        return true
+      })
+    }
+
+    return orders
+  }
+
+  // Filter users based on date filter
+  const getFilteredUsers = () => {
+    let users = dashboardData.users
+
+    if (filterType === 'none') {
+      return users
+    }
+
+    if (filterType === 'single' && singleDate) {
+      const filterDate = new Date(singleDate)
+      filterDate.setHours(0, 0, 0, 0)
+      const nextDay = new Date(filterDate)
+      nextDay.setDate(nextDay.getDate() + 1)
+
+      return users.filter(user => {
+        const userDate = getDateFromTimestamp(user.createdAt)
+        if (!userDate) return false
+        userDate.setHours(0, 0, 0, 0)
+        return userDate >= filterDate && userDate < nextDay
+      })
+    }
+
+    if (filterType === 'range') {
+      if (!startDate && !endDate) return users
+      
+      const start = startDate ? new Date(startDate) : null
+      const end = endDate ? new Date(endDate) : null
+      
+      if (start) start.setHours(0, 0, 0, 0)
+      if (end) {
+        end.setHours(23, 59, 59, 999)
+      }
+
+      return users.filter(user => {
+        const userDate = getDateFromTimestamp(user.createdAt)
+        if (!userDate) return false
+        
+        if (start && end) {
+          return userDate >= start && userDate <= end
+        } else if (start) {
+          return userDate >= start
+        } else if (end) {
+          return userDate <= end
+        }
+        return true
+      })
+    }
+
+    return users
+  }
 
   const calculateStats = () => {
-    const orders = dashboardData.orders
+    const orders = getFilteredOrders()
     const products = dashboardData.products
-    const users = dashboardData.users
+    const users = getFilteredUsers()
 
     const totalRevenue = orders.reduce((sum, order) => {
       return sum + (order.orderSummary?.totalAmount || 0)
@@ -69,6 +185,20 @@ function DashboardHome() {
     // Pending orders
     const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'processing').length
 
+    // Order status distribution
+    const statusCounts = {}
+    orders.forEach(order => {
+      const status = order.status?.toLowerCase() || 'unknown'
+      statusCounts[status] = (statusCounts[status] || 0) + 1
+    })
+
+    // Payment method distribution
+    const paymentMethodCounts = {}
+    orders.forEach(order => {
+      const method = order.paymentMethod?.name || 'Unknown'
+      paymentMethodCounts[method] = (paymentMethodCounts[method] || 0) + 1
+    })
+
     setStats({
       totalRevenue,
       totalOrders,
@@ -76,7 +206,9 @@ function DashboardHome() {
       totalUsers,
       totalProducts,
       availableProducts,
-      pendingOrders
+      pendingOrders,
+      statusCounts,
+      paymentMethodCounts
     })
   }
 
@@ -139,8 +271,8 @@ function DashboardHome() {
     }
   }
 
-  // Get recent items
-  const recentOrders = [...dashboardData.orders]
+  // Get recent items (from filtered orders)
+  const recentOrders = [...getFilteredOrders()]
     .sort((a, b) => {
       const dateA = a.updatedAt?.toDate ? a.updatedAt.toDate() : new Date(a.updatedAt || 0)
       const dateB = b.updatedAt?.toDate ? b.updatedAt.toDate() : new Date(b.updatedAt || 0)
@@ -148,7 +280,7 @@ function DashboardHome() {
     })
     .slice(0, 5)
 
-  const recentUsers = [...dashboardData.users]
+  const recentUsers = [...getFilteredUsers()]
     .sort((a, b) => {
       const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0)
       const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt || 0)
@@ -196,9 +328,9 @@ function DashboardHome() {
     return 'Good Evening'
   }
 
-  // Prepare chart data - Revenue over last 7 days
+  // Prepare chart data - Revenue over last 7 days (from filtered orders)
   const prepareChartData = () => {
-    const orders = dashboardData.orders || []
+    const orders = getFilteredOrders() || []
     const today = new Date()
     const last7Days = []
     
@@ -246,6 +378,13 @@ function DashboardHome() {
 
   const chartData = prepareChartData()
 
+  const handleClearFilter = () => {
+    setFilterType('none')
+    setSingleDate('')
+    setStartDate('')
+    setEndDate('')
+  }
+
   return (
     <div>
       <div className="mb-6">
@@ -255,6 +394,86 @@ function DashboardHome() {
         <p className="text-gray-600">
           Welcome back! Here's what's happening with your business today.
         </p>
+      </div>
+
+      {/* Date Filter Section */}
+      <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Filter by Date</h2>
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Filter Type</label>
+            <select
+              value={filterType}
+              onChange={(e) => {
+                setFilterType(e.target.value)
+                if (e.target.value === 'none') {
+                  handleClearFilter()
+                }
+              }}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+            >
+              <option value="none">No Filter</option>
+              <option value="single">Single Date</option>
+              <option value="range">Date Range</option>
+            </select>
+          </div>
+
+          {filterType === 'single' && (
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Select Date</label>
+              <input
+                type="date"
+                value={singleDate}
+                onChange={(e) => setSingleDate(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              />
+            </div>
+          )}
+
+          {filterType === 'range' && (
+            <>
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  max={endDate || undefined}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                />
+              </div>
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  min={startDate || undefined}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                />
+              </div>
+            </>
+          )}
+
+          {filterType !== 'none' && (
+            <div>
+              <button
+                onClick={handleClearFilter}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Clear Filter
+              </button>
+            </div>
+          )}
+        </div>
+        {filterType !== 'none' && (
+          <div className="mt-4 text-sm text-gray-600">
+            Showing {getFilteredOrders().length} order(s) and {getFilteredUsers().length} user(s) 
+            {filterType === 'single' && singleDate && ` for ${new Date(singleDate).toLocaleDateString()}`}
+            {filterType === 'range' && (startDate || endDate) && 
+              ` from ${startDate ? new Date(startDate).toLocaleDateString() : 'beginning'} to ${endDate ? new Date(endDate).toLocaleDateString() : 'today'}`}
+          </div>
+        )}
       </div>
 
       {/* Key Metrics Cards */}
@@ -307,75 +526,121 @@ function DashboardHome() {
         </div>
       )}
 
-      {/* Revenue Trend Chart */}
+      {/* Charts Section */}
       {stats && (
-        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-6">Revenue Trend (Last 7 Days)</h2>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart
-              data={chartData}
-              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis 
-                dataKey="date" 
-                stroke="#6b7280"
-                style={{ fontSize: '12px' }}
-              />
-              <YAxis 
-                stroke="#6b7280"
-                style={{ fontSize: '12px' }}
-                tickFormatter={(value) => `₱${value.toLocaleString()}`}
-              />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#fff', 
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
-                }}
-                formatter={(value, name) => {
-                  if (name === 'revenue') {
-                    return [`₱${value.toLocaleString()}`, 'Revenue']
-                  }
-                  return [value, 'Orders']
-                }}
-              />
-              <Legend 
-                wrapperStyle={{ paddingTop: '20px' }}
-                formatter={(value) => {
-                  if (value === 'revenue') return 'Revenue'
-                  if (value === 'orders') return 'Orders'
-                  return value
-                }}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="revenue" 
-                stroke="#f97316" 
-                strokeWidth={3}
-                dot={{ fill: '#f97316', r: 5 }}
-                activeDot={{ r: 7 }}
-                name="revenue"
-                animationDuration={1500}
-                animationBegin={0}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="orders" 
-                stroke="#3b82f6" 
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={{ fill: '#3b82f6', r: 4 }}
-                activeDot={{ r: 6 }}
-                name="orders"
-                animationDuration={1500}
-                animationBegin={200}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          {/* Revenue & Orders Bar Chart */}
+          <div className="bg-white rounded-lg shadow-md p-6">
+            <h2 className="text-xl font-semibold text-gray-800 mb-6">Revenue & Orders (Last 7 Days)</h2>
+            {chartData.some(d => d.revenue > 0 || d.orders > 0) ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart
+                  data={chartData}
+                  margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis 
+                    dataKey="date" 
+                    stroke="#6b7280"
+                    style={{ fontSize: '12px' }}
+                  />
+                  <YAxis 
+                    stroke="#6b7280"
+                    style={{ fontSize: '12px' }}
+                    tickFormatter={(value) => `₱${value.toLocaleString()}`}
+                  />
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: '#fff', 
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                    }}
+                    formatter={(value, name) => {
+                      if (name === 'revenue') {
+                        return [`₱${value.toLocaleString()}`, 'Revenue']
+                      }
+                      return [value, 'Orders']
+                    }}
+                  />
+                  <Legend 
+                    wrapperStyle={{ paddingTop: '20px' }}
+                    formatter={(value) => {
+                      if (value === 'revenue') return 'Revenue'
+                      if (value === 'orders') return 'Orders'
+                      return value
+                    }}
+                  />
+                  <Bar 
+                    dataKey="revenue" 
+                    fill="#f97316"
+                    name="revenue"
+                    radius={[8, 8, 0, 0]}
+                  />
+                  <Bar 
+                    dataKey="orders" 
+                    fill="#3b82f6"
+                    name="orders"
+                    radius={[8, 8, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[300px]">
+                <p className="text-gray-500">No data available for the selected period</p>
+              </div>
+            )}
+          </div>
+
+          {/* Order Status Pie Chart */}
+          <div className="bg-white rounded-lg shadow-md p-6">
+            <h2 className="text-xl font-semibold text-gray-800 mb-6">Order Status Distribution</h2>
+            {stats.statusCounts && Object.keys(stats.statusCounts).length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={Object.entries(stats.statusCounts).map(([name, value]) => ({ 
+                      name: name.charAt(0).toUpperCase() + name.slice(1), 
+                      value 
+                    }))}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={100}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {Object.entries(stats.statusCounts).map(([status], index) => {
+                      const statusColors = {
+                        'confirmed': '#3b82f6',
+                        'pending': '#eab308',
+                        'processing': '#a855f7',
+                        'shipped': '#6366f1',
+                        'delivered': '#10b981',
+                        'cancelled': '#ef4444',
+                        'unknown': '#6b7280'
+                      }
+                      const color = statusColors[status.toLowerCase()] || '#6b7280'
+                      return <Cell key={`cell-${index}`} fill={color} />
+                    })}
+                  </Pie>
+                  <Tooltip 
+                    formatter={(value) => `${value} order${value !== 1 ? 's' : ''}`}
+                  />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[300px]">
+                <p className="text-gray-500">No order status data available</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
+
+     
 
       {/* Recent Orders */}
       {stats && (

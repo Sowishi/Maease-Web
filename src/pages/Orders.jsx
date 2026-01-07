@@ -7,6 +7,10 @@ function Orders() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedOrder, setSelectedOrder] = useState(null)
+  const [filterType, setFilterType] = useState('none') // 'none', 'single', 'range'
+  const [singleDate, setSingleDate] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -93,6 +97,76 @@ function Orders() {
     return items.reduce((total, item) => total + (item.quantity || 0), 0)
   }
 
+  // Helper function to convert timestamp to Date
+  const getDateFromTimestamp = (timestamp) => {
+    if (!timestamp) return null
+    if (timestamp.toDate) return timestamp.toDate()
+    if (timestamp.seconds) return new Date(timestamp.seconds * 1000)
+    if (typeof timestamp === 'string' || typeof timestamp === 'number') return new Date(timestamp)
+    if (timestamp instanceof Date) return timestamp
+    return null
+  }
+
+  // Filter orders based on date filter
+  const getFilteredOrders = () => {
+    let filteredOrders = orders
+
+    if (filterType === 'none') {
+      return filteredOrders
+    }
+
+    if (filterType === 'single' && singleDate) {
+      const filterDate = new Date(singleDate)
+      filterDate.setHours(0, 0, 0, 0)
+      const nextDay = new Date(filterDate)
+      nextDay.setDate(nextDay.getDate() + 1)
+
+      return filteredOrders.filter(order => {
+        const orderDate = getDateFromTimestamp(order.createdAt)
+        if (!orderDate) return false
+        orderDate.setHours(0, 0, 0, 0)
+        return orderDate >= filterDate && orderDate < nextDay
+      })
+    }
+
+    if (filterType === 'range') {
+      if (!startDate && !endDate) return filteredOrders
+      
+      const start = startDate ? new Date(startDate) : null
+      const end = endDate ? new Date(endDate) : null
+      
+      if (start) start.setHours(0, 0, 0, 0)
+      if (end) {
+        end.setHours(23, 59, 59, 999)
+      }
+
+      return filteredOrders.filter(order => {
+        const orderDate = getDateFromTimestamp(order.createdAt)
+        if (!orderDate) return false
+        
+        if (start && end) {
+          return orderDate >= start && orderDate <= end
+        } else if (start) {
+          return orderDate >= start
+        } else if (end) {
+          return orderDate <= end
+        }
+        return true
+      })
+    }
+
+    return filteredOrders
+  }
+
+  const handleClearFilter = () => {
+    setFilterType('none')
+    setSingleDate('')
+    setStartDate('')
+    setEndDate('')
+  }
+
+  const filteredOrders = getFilteredOrders()
+
   const handleDeleteOrder = async (orderId, orderNumber) => {
     if (!window.confirm(`Are you sure you want to delete order ${orderNumber || `#${orderId?.substring(0, 8)}`}? This action cannot be undone.`)) {
       return
@@ -145,9 +219,91 @@ function Orders() {
         />
       )}
 
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">Orders ({orders.length})</h1>
+      <h1 className="text-3xl font-bold text-gray-800 mb-6">
+        Orders ({filteredOrders.length}{filterType !== 'none' ? ` of ${orders.length}` : ''})
+      </h1>
+
+      {/* Date Filter Section */}
+      <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Filter by Date</h2>
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Filter Type</label>
+            <select
+              value={filterType}
+              onChange={(e) => {
+                setFilterType(e.target.value)
+                if (e.target.value === 'none') {
+                  handleClearFilter()
+                }
+              }}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+            >
+              <option value="none">No Filter</option>
+              <option value="single">Single Date</option>
+              <option value="range">Date Range</option>
+            </select>
+          </div>
+
+          {filterType === 'single' && (
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Select Date</label>
+              <input
+                type="date"
+                value={singleDate}
+                onChange={(e) => setSingleDate(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              />
+            </div>
+          )}
+
+          {filterType === 'range' && (
+            <>
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  max={endDate || undefined}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                />
+              </div>
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  min={startDate || undefined}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                />
+              </div>
+            </>
+          )}
+
+          {filterType !== 'none' && (
+            <div>
+              <button
+                onClick={handleClearFilter}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Clear Filter
+              </button>
+            </div>
+          )}
+        </div>
+        {filterType !== 'none' && (
+          <div className="mt-4 text-sm text-gray-600">
+            Showing {filteredOrders.length} order(s)
+            {filterType === 'single' && singleDate && ` for ${new Date(singleDate).toLocaleDateString()}`}
+            {filterType === 'range' && (startDate || endDate) && 
+              ` from ${startDate ? new Date(startDate).toLocaleDateString() : 'beginning'} to ${endDate ? new Date(endDate).toLocaleDateString() : 'today'}`}
+          </div>
+        )}
+      </div>
       
-      {orders.length === 0 ? (
+      {filteredOrders.length === 0 ? (
         <div className="bg-white rounded-lg shadow-md p-12 text-center">
           <span className="text-6xl mb-4 block">🛒</span>
           <p className="text-gray-600 text-lg">No orders found</p>
@@ -169,7 +325,7 @@ function Orders() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {orders.map((order) => (
+                {filteredOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">

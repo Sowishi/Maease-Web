@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { notificationsService } from '../utils/firebaseService.js'
+import { notificationsService, usersService } from '../utils/firebaseService.js'
 import { Link } from 'react-router-dom'
 
 function Notifications() {
@@ -7,6 +7,7 @@ function Notifications() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [userMap, setUserMap] = useState({})
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -20,6 +21,32 @@ function Notifications() {
         const unread = filteredNotifications.filter(n => !n.isRead).length
         setUnreadCount(unread)
         setError(null)
+
+        // Fetch user information for notifications with userId
+        const userIds = [...new Set(filteredNotifications
+          .map(n => n.userId)
+          .filter(id => id))]
+
+        if (userIds.length > 0) {
+          const userPromises = userIds.map(async (userId) => {
+            try {
+              const userResult = await usersService.getById(userId)
+              return { userId, user: userResult.success ? userResult.data : null }
+            } catch (err) {
+              console.error(`Error fetching user ${userId}:`, err)
+              return { userId, user: null }
+            }
+          })
+
+          const userResults = await Promise.all(userPromises)
+          const newUserMap = {}
+          userResults.forEach(({ userId, user }) => {
+            if (user) {
+              newUserMap[userId] = user
+            }
+          })
+          setUserMap(prev => ({ ...prev, ...newUserMap }))
+        }
       } else {
         throw new Error('Failed to fetch notifications')
       }
@@ -35,13 +62,39 @@ function Notifications() {
     fetchNotifications()
 
     // Subscribe to real-time updates
-    const unsubscribe = notificationsService.subscribeToNotifications((result) => {
+    const unsubscribe = notificationsService.subscribeToNotifications(async (result) => {
       if (result.success) {
         // Double filter to ensure no message type notifications (safety measure)
         const filteredNotifications = (result.data || []).filter(n => n.type !== 'message')
         setNotifications(filteredNotifications)
         const unread = filteredNotifications.filter(n => !n.isRead).length
         setUnreadCount(unread)
+
+        // Fetch user information for notifications with userId
+        const userIds = [...new Set(filteredNotifications
+          .map(n => n.userId)
+          .filter(id => id))]
+
+        if (userIds.length > 0) {
+          const userPromises = userIds.map(async (userId) => {
+            try {
+              const userResult = await usersService.getById(userId)
+              return { userId, user: userResult.success ? userResult.data : null }
+            } catch (err) {
+              console.error(`Error fetching user ${userId}:`, err)
+              return { userId, user: null }
+            }
+          })
+
+          const userResults = await Promise.all(userPromises)
+          const newUserMap = {}
+          userResults.forEach(({ userId, user }) => {
+            if (user) {
+              newUserMap[userId] = user
+            }
+          })
+          setUserMap(prev => ({ ...prev, ...newUserMap }))
+        }
       }
     })
 
@@ -228,7 +281,11 @@ function Notifications() {
                         {notification.priority || 'medium'}
                       </span>
                     </div>
-                    <p className="text-gray-600 mb-3">{notification.message}</p>
+                    <p className="text-gray-600 mb-3">
+                      {notification.userId && userMap[notification.userId] 
+                        ? userMap[notification.userId].displayName || userMap[notification.userId].email || 'Unknown User'
+                        : notification.message || 'No details available'}
+                    </p>
                     <div className="flex items-center space-x-4 text-sm text-gray-500">
                       <span>{formatDate(notification.createdAt)}</span>
                       {notification.type === 'order' && notification.orderId && (
