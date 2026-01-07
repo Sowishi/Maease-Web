@@ -420,7 +420,7 @@ function DashboardHome() {
       {/* Date Filter Section */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div className="flex items-center space-x-2 mb-4">
-          <FiFilter className="w-5 h-5 text-gray-600" />
+          <FiFilter className="w-5 h-5 text-yellow-600" />
           <h2 className="text-lg font-semibold text-gray-900">Filter by Date</h2>
         </div>
         <div className="flex flex-wrap items-end gap-4">
@@ -434,7 +434,7 @@ function DashboardHome() {
                   handleClearFilter()
                 }
               }}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
             >
               <option value="none">No Filter</option>
               <option value="single">Single Date</option>
@@ -452,7 +452,7 @@ function DashboardHome() {
                 type="date"
                 value={singleDate}
                 onChange={(e) => setSingleDate(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-colors"
               />
             </div>
           )}
@@ -469,7 +469,7 @@ function DashboardHome() {
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   max={endDate || undefined}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-colors"
                 />
               </div>
               <div className="flex-1 min-w-[200px]">
@@ -482,7 +482,7 @@ function DashboardHome() {
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   min={startDate || undefined}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-colors"
                 />
               </div>
             </>
@@ -551,7 +551,7 @@ function DashboardHome() {
             </div>
           </div>
           
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group border-l-4 border-l-yellow-500">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Revenue</p>
@@ -561,21 +561,21 @@ function DashboardHome() {
                   <span>Avg: ₱{Math.round(stats.averageOrderValue).toLocaleString()}</span>
                 </p>
               </div>
-              <div className="p-3 bg-amber-50 rounded-lg group-hover:bg-amber-100 transition-colors">
-                <FiDollarSign className="w-6 h-6 text-amber-600" />
+              <div className="p-3 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-lg group-hover:from-yellow-100 group-hover:to-yellow-200 transition-colors">
+                <FiDollarSign className="w-6 h-6 text-yellow-600" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 group border-l-4 border-l-yellow-400">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Products</p>
                 <p className="text-3xl font-bold text-gray-900 mb-1">{stats.totalProducts}</p>
                 <p className="text-xs text-gray-500 mt-1">{stats.availableProducts} available</p>
               </div>
-              <div className="p-3 bg-orange-50 rounded-lg group-hover:bg-orange-100 transition-colors">
-                <FiPackage className="w-6 h-6 text-orange-600" />
+              <div className="p-3 bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg group-hover:from-yellow-100 group-hover:to-amber-100 transition-colors">
+                <FiPackage className="w-6 h-6 text-yellow-600" />
               </div>
             </div>
           </div>
@@ -588,7 +588,7 @@ function DashboardHome() {
           {/* Revenue & Orders Bar Chart */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div className="flex items-center space-x-2 mb-6">
-              <FiTrendingUp className="w-5 h-5 text-gray-600" />
+              <FiTrendingUp className="w-5 h-5 text-yellow-600" />
               <h2 className="text-xl font-semibold text-gray-900">Revenue & Orders (Last 7 Days)</h2>
             </div>
             {chartData.some(d => d.revenue > 0 || d.orders > 0) ? (
@@ -632,7 +632,7 @@ function DashboardHome() {
                   />
                   <Bar 
                     dataKey="revenue" 
-                    fill="#f97316"
+                    fill="#eab308"
                     name="revenue"
                     radius={[8, 8, 0, 0]}
                   />
@@ -654,7 +654,7 @@ function DashboardHome() {
           {/* Order Status Pie Chart */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div className="flex items-center space-x-2 mb-6">
-              <FiShoppingCart className="w-5 h-5 text-gray-600" />
+              <FiShoppingCart className="w-5 h-5 text-yellow-600" />
               <h2 className="text-xl font-semibold text-gray-900">Order Status Distribution</h2>
             </div>
             {stats.statusCounts && Object.keys(stats.statusCounts).length > 0 ? (
@@ -709,12 +709,12 @@ function DashboardHome() {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-2">
-              <FiShoppingCart className="w-5 h-5 text-gray-600" />
+              <FiShoppingCart className="w-5 h-5 text-yellow-600" />
               <h2 className="text-xl font-semibold text-gray-900">Recent Orders</h2>
             </div>
             <Link 
               to="/dashboard/orders" 
-              className="text-sm text-orange-600 hover:text-orange-700 font-medium inline-flex items-center space-x-1 transition-colors"
+              className="text-sm text-yellow-600 hover:text-yellow-700 font-medium inline-flex items-center space-x-1 transition-colors"
             >
               <span>View all</span>
               <FiArrowRight className="w-4 h-4" />
@@ -728,8 +728,8 @@ function DashboardHome() {
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 border border-transparent hover:border-gray-200 transition-all duration-200"
                 >
                   <div className="flex items-center space-x-4">
-                    <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-green-50 rounded-lg flex items-center justify-center border border-green-200">
-                      <FiShoppingCart className="w-5 h-5 text-green-600" />
+                    <div className="w-10 h-10 bg-gradient-to-br from-yellow-100 to-yellow-50 rounded-lg flex items-center justify-center border border-yellow-200">
+                      <FiShoppingCart className="w-5 h-5 text-yellow-600" />
                     </div>
                     <div>
                       <p className="font-semibold text-gray-900 text-sm">{order.orderNumber || `#${order.id?.substring(0, 8)}`}</p>
