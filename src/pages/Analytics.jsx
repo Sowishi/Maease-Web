@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBriefcase } from 'react-icons/fi'
+import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBriefcase, FiDownload, FiFileText } from 'react-icons/fi'
 
 function Analytics() {
   const [analytics, setAnalytics] = useState({
@@ -148,6 +148,239 @@ function Analytics() {
     )
   }
 
+  const generateReport = () => {
+    const reportWindow = window.open('', '_blank')
+    const reportDate = new Date().toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+
+    const statusDistribution = Object.entries(stats.statusCounts)
+      .map(([status, count]) => {
+        const percentage = stats.totalOrders > 0 
+          ? ((count / stats.totalOrders) * 100).toFixed(1) 
+          : '0.0'
+        return `<tr>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${status.charAt(0).toUpperCase() + status.slice(1)}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${count}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${percentage}%</td>
+        </tr>`
+      }).join('')
+
+    const topBuyersTable = stats.topBuyers && stats.topBuyers.length > 0
+      ? stats.topBuyers.map((buyer, index) => `
+        <tr>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${index + 1}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${buyer.name}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: right;">₱${buyer.totalSpent.toLocaleString()}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${buyer.orderCount}</td>
+        </tr>
+      `).join('')
+      : '<tr><td colspan="4" style="padding: 8px; text-align: center; color: #6b7280;">No buyer data available</td></tr>'
+
+    const reportHTML = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>System Summary Report - ${reportDate}</title>
+        <style>
+          @media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+          }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #111827;
+            background: #fff;
+          }
+          .header {
+            text-align: center;
+            border-bottom: 3px solid #eab308;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+          }
+          .header h1 {
+            color: #eab308;
+            margin: 0;
+            font-size: 28px;
+          }
+          .header p {
+            margin: 5px 0;
+            color: #6b7280;
+          }
+          .section {
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+          }
+          .section-title {
+            color: #111827;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e5e7eb;
+          }
+          .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+          }
+          .metric-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-left: 4px solid #eab308;
+            padding: 15px;
+            border-radius: 8px;
+          }
+          .metric-label {
+            font-size: 12px;
+            color: #6b7280;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 5px;
+          }
+          .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #111827;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+          }
+          th {
+            background-color: #f3f4f6;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+          }
+          td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e5e7eb;
+          }
+          .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #e5e7eb;
+            text-align: center;
+            color: #6b7280;
+            font-size: 12px;
+          }
+          .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: #eab308;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+          }
+          .print-button:hover {
+            background: #ca8a04;
+          }
+        </style>
+      </head>
+      <body>
+        <button class="print-button no-print" onclick="window.print()">Print / Save as PDF</button>
+        
+        <div class="header">
+          <h1>System Summary Report</h1>
+          <p>Generated on ${reportDate}</p>
+        </div>
+
+        <div class="section">
+          <h2 class="section-title">Key Metrics</h2>
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">Total Revenue</div>
+              <div class="metric-value">₱${stats.totalRevenue.toLocaleString()}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Total Orders</div>
+              <div class="metric-value">${stats.totalOrders}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Total Users</div>
+              <div class="metric-value">${stats.totalUsers}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Items Sold</div>
+              <div class="metric-value">${stats.totalItemsSold}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Available Corn Sacks</div>
+              <div class="metric-value">${stats.availableCornSacks}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Inventory Value</div>
+              <div class="metric-value">₱${stats.totalProductValue.toLocaleString()}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2 class="section-title">Order Status Distribution</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th style="text-align: center;">Count</th>
+                <th style="text-align: center;">Percentage</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${statusDistribution}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section">
+          <h2 class="section-title">Top Buyers (Companies)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Company Name</th>
+                <th style="text-align: right;">Total Spent</th>
+                <th style="text-align: center;">Orders</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${topBuyersTable}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="footer">
+          <p>This report was generated automatically by MaEase Admin Dashboard</p>
+          <p>Report Date: ${reportDate}</p>
+        </div>
+      </body>
+      </html>
+    `
+
+    reportWindow.document.write(reportHTML)
+    reportWindow.document.close()
+    
+    // Auto-trigger print dialog after a short delay
+    setTimeout(() => {
+      reportWindow.print()
+    }, 500)
+  }
+
   if (!stats) {
     return (
       <div>
@@ -162,9 +395,19 @@ function Analytics() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">System Summary</h1>
-        <p className="text-gray-600 text-sm">Overview of system data and key metrics</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">System Summary</h1>
+          <p className="text-gray-600 text-sm">Overview of system data and key metrics</p>
+        </div>
+        <button
+          onClick={generateReport}
+          className="flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-yellow-500 via-orange-500 to-amber-500 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 font-medium"
+        >
+          <FiFileText className="w-5 h-5" />
+          <span>Generate Report</span>
+          <FiDownload className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Key Metrics Cards */}
