@@ -10,7 +10,8 @@ import {
   FiBarChart2,
   FiBell,
   FiSettings,
-  FiUser
+  FiUser,
+  FiTruck
 } from 'react-icons/fi'
 
 function Dashboard() {
@@ -22,7 +23,8 @@ function Dashboard() {
     { path: '/dashboard/users', label: 'Users', icon: FiUsers },
     { path: '/dashboard/products', label: 'Products', icon: FiPackage },
     { path: '/dashboard/orders', label: 'Orders', icon: FiShoppingCart },
-    { path: '/dashboard/analytics', label: 'Analytics', icon: FiBarChart2 },
+    { path: '/dashboard/analytics', label: 'Summary', icon: FiBarChart2 },
+    { path: '/dashboard/delivery-fees', label: 'Delivery Fees', icon: FiTruck },
     { path: '/dashboard/notifications', label: 'Notifications', icon: FiBell },
     { path: '/dashboard/settings', label: 'Settings', icon: FiSettings },
   ]
@@ -122,7 +124,8 @@ function Dashboard() {
               {location.pathname === '/dashboard/users' && 'Users'}
               {location.pathname === '/dashboard/products' && 'Products'}
               {location.pathname === '/dashboard/orders' && 'Orders'}
-              {location.pathname === '/dashboard/analytics' && 'Analytics'}
+              {location.pathname === '/dashboard/analytics' && 'Summary'}
+              {location.pathname === '/dashboard/delivery-fees' && 'Delivery Fees'}
               {location.pathname === '/dashboard/notifications' && 'Notifications'}
               {location.pathname === '/dashboard/settings' && 'Settings'}
             </h2>

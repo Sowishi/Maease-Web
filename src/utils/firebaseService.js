@@ -561,3 +561,68 @@ export const notificationsService = {
   }
 }
 
+// Delivery Fees Service
+export const deliveryFeesService = {
+  // Get delivery fees (single document)
+  async get() {
+    try {
+      const deliveryFeesRef = doc(db, 'settings', 'deliveryFees')
+      const deliveryFeesSnap = await getDoc(deliveryFeesRef)
+      
+      if (deliveryFeesSnap.exists()) {
+        return {
+          success: true,
+          data: deliveryFeesSnap.data()
+        }
+      } else {
+        // Return default values if document doesn't exist
+        const defaultFees = {
+          luzon: 50,
+          visayas: 80,
+          mindanao: 100
+        }
+        // Create the document with default values
+        await setDoc(deliveryFeesRef, {
+          ...defaultFees,
+          updatedAt: Timestamp.now()
+        })
+        return {
+          success: true,
+          data: defaultFees
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching delivery fees:', error)
+      throw new Error('Failed to fetch delivery fees: ' + error.message)
+    }
+  },
+
+  // Update delivery fees
+  async update(feesData) {
+    try {
+      if (!feesData.luzon || !feesData.visayas || !feesData.mindanao) {
+        throw new Error('All delivery fees are required')
+      }
+
+      const deliveryFeesRef = doc(db, 'settings', 'deliveryFees')
+      const updatedData = {
+        luzon: Number(feesData.luzon),
+        visayas: Number(feesData.visayas),
+        mindanao: Number(feesData.mindanao),
+        updatedAt: Timestamp.now()
+      }
+
+      await setDoc(deliveryFeesRef, updatedData, { merge: true })
+      
+      return {
+        success: true,
+        data: updatedData,
+        message: 'Delivery fees updated successfully'
+      }
+    } catch (error) {
+      console.error('Error updating delivery fees:', error)
+      throw new Error('Failed to update delivery fees: ' + error.message)
+    }
+  }
+}
+

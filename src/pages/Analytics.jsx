@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usersService, productsService, ordersService } from '../utils/firebaseService.js'
-import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { FiDollarSign, FiShoppingCart, FiUsers, FiTrendingUp, FiPackage, FiBuilding } from 'react-icons/fi'
 
 function Analytics() {
   const [analytics, setAnalytics] = useState({
@@ -61,7 +62,6 @@ function Analytics() {
     }, 0)
 
     const totalOrders = orders.length
-    const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
 
     // Order Status Breakdown
     const statusCounts = {}
@@ -70,44 +70,39 @@ function Analytics() {
       statusCounts[status] = (statusCounts[status] || 0) + 1
     })
 
-    // Product Statistics
-    const totalProducts = products.length
-    const availableProducts = products.filter(p => p.isAvailable).length
+    // Available Corn Sacks (filter products that are corn-related and available)
+    const availableCornSacks = products.filter(p => {
+      const name = (p.name || '').toLowerCase()
+      const category = (p.category || '').toLowerCase()
+      return p.isAvailable && (name.includes('corn') || category.includes('corn'))
+    }).reduce((sum, p) => sum + (p.quantity || 0), 0)
+
+    // Total Product Value
     const totalProductValue = products.reduce((sum, p) => sum + ((p.price || 0) * (p.quantity || 0)), 0)
 
     // User Statistics
     const totalUsers = users.length
-    const roleCounts = {}
-    users.forEach(user => {
-      const role = user.role || 'unknown'
-      roleCounts[role] = (roleCounts[role] || 0) + 1
-    })
 
-    // Top Products by Revenue (from orders)
-    const productRevenue = {}
+    // Top Buyers (Companies) - Group orders by customer and calculate total spent
+    const buyerStats = {}
     orders.forEach(order => {
-      const items = order.items || order.orderSummary?.items || []
-      items.forEach(item => {
-        const productId = item.product?.id
-        const quantity = item.quantity || 0
-        const price = item.product?.price || 0
-        if (productId) {
-          productRevenue[productId] = (productRevenue[productId] || 0) + (quantity * price)
+      const customerName = order.customerName || 'Unknown Customer'
+      const orderAmount = order.orderSummary?.totalAmount || 0
+      
+      if (!buyerStats[customerName]) {
+        buyerStats[customerName] = {
+          name: customerName,
+          totalSpent: 0,
+          orderCount: 0
         }
-      })
+      }
+      
+      buyerStats[customerName].totalSpent += orderAmount
+      buyerStats[customerName].orderCount += 1
     })
 
-    const topProducts = Object.entries(productRevenue)
-      .map(([productId, revenue]) => {
-        const product = products.find(p => p.id === productId)
-        return {
-          id: productId,
-          name: product?.name || 'Unknown Product',
-          revenue: revenue,
-          image: product?.image
-        }
-      })
-      .sort((a, b) => b.revenue - a.revenue)
+    const topBuyers = Object.values(buyerStats)
+      .sort((a, b) => b.totalSpent - a.totalSpent)
       .slice(0, 5)
 
     // Total Items Sold
@@ -116,37 +111,26 @@ function Analytics() {
       return sum + items.reduce((itemSum, item) => itemSum + (item.quantity || 0), 0)
     }, 0)
 
-    // Payment Method Breakdown
-    const paymentMethodCounts = {}
-    orders.forEach(order => {
-      const method = order.paymentMethod?.name || 'Unknown'
-      paymentMethodCounts[method] = (paymentMethodCounts[method] || 0) + 1
-    })
-
     setStats({
       totalRevenue,
       totalOrders,
-      averageOrderValue,
       totalItemsSold,
       statusCounts,
-      totalProducts,
-      availableProducts,
+      availableCornSacks,
       totalProductValue,
       totalUsers,
-      roleCounts,
-      topProducts,
-      paymentMethodCounts
+      topBuyers
     })
   }
 
   if (loading) {
     return (
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">Analytics</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-6">Summary</h1>
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading analytics...</p>
+            <div className="w-16 h-16 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600 text-sm">Loading summary data...</p>
           </div>
         </div>
       </div>
@@ -156,9 +140,9 @@ function Analytics() {
   if (error) {
     return (
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">Analytics</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-6">Summary</h1>
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-          <p className="text-red-600">{error}</p>
+          <p className="text-red-600 text-sm">{error}</p>
         </div>
       </div>
     )
@@ -167,10 +151,10 @@ function Analytics() {
   if (!stats) {
     return (
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">Analytics</h1>
-        <div className="bg-white rounded-lg shadow-md p-12 text-center">
-          <span className="text-6xl mb-4 block">📊</span>
-          <p className="text-gray-600 text-lg">No data available</p>
+        <h1 className="text-3xl font-bold text-gray-900 mb-6">Summary</h1>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
+          <FiTrendingUp className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <p className="text-gray-600 text-sm">No data available</p>
         </div>
       </div>
     )
@@ -178,83 +162,80 @@ function Analytics() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">Analytics Dashboard</h1>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">System Summary</h1>
+        <p className="text-gray-600 text-sm">Overview of system data and key metrics</p>
+      </div>
 
       {/* Key Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Total Revenue</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">₱{stats.totalRevenue.toLocaleString()}</p>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 border-l-4 border-l-yellow-500">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Revenue</p>
+              <p className="text-3xl font-bold text-gray-900 mb-2">₱{stats.totalRevenue.toLocaleString()}</p>
             </div>
-            <div className="text-4xl">💰</div>
+            <div className="p-3 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-lg">
+              <FiDollarSign className="w-6 h-6 text-yellow-600" />
+            </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Total Orders</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalOrders}</p>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 border-l-4 border-l-green-500">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Orders</p>
+              <p className="text-3xl font-bold text-gray-900 mb-2">{stats.totalOrders}</p>
             </div>
-            <div className="text-4xl">🛒</div>
+            <div className="p-3 bg-green-50 rounded-lg">
+              <FiShoppingCart className="w-6 h-6 text-green-600" />
+            </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Average Order Value</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">₱{Math.round(stats.averageOrderValue).toLocaleString()}</p>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 border-l-4 border-l-blue-500">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Total Users</p>
+              <p className="text-3xl font-bold text-gray-900 mb-2">{stats.totalUsers}</p>
             </div>
-            <div className="text-4xl">📊</div>
+            <div className="p-3 bg-blue-50 rounded-lg">
+              <FiUsers className="w-6 h-6 text-blue-600" />
+            </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Total Users</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalUsers}</p>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 border-l-4 border-l-purple-500">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Items Sold</p>
+              <p className="text-3xl font-bold text-gray-900 mb-2">{stats.totalItemsSold}</p>
             </div>
-            <div className="text-4xl">👥</div>
+            <div className="p-3 bg-purple-50 rounded-lg">
+              <FiTrendingUp className="w-6 h-6 text-purple-600" />
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Total Products</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalProducts}</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 border-l-4 border-l-yellow-400">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Available Corn Sacks</p>
+              <p className="text-3xl font-bold text-gray-900 mb-2">{stats.availableCornSacks}</p>
             </div>
-            <div className="text-4xl">📦</div>
+            <div className="p-3 bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg">
+              <FiPackage className="w-6 h-6 text-yellow-600" />
+            </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-teal-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Available Products</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">{stats.availableProducts}</p>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 border-l-4 border-l-indigo-500">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Inventory Value</p>
+              <p className="text-3xl font-bold text-gray-900 mb-2">₱{stats.totalProductValue.toLocaleString()}</p>
             </div>
-            <div className="text-4xl">✅</div>
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-pink-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Items Sold</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">{stats.totalItemsSold}</p>
+            <div className="p-3 bg-indigo-50 rounded-lg">
+              <FiPackage className="w-6 h-6 text-indigo-600" />
             </div>
-            <div className="text-4xl">📈</div>
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-indigo-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm font-medium">Inventory Value</p>
-              <p className="text-3xl font-bold text-gray-800 mt-2">₱{stats.totalProductValue.toLocaleString()}</p>
-            </div>
-            <div className="text-4xl">🏪</div>
           </div>
         </div>
       </div>
@@ -262,8 +243,11 @@ function Analytics() {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         {/* Order Status Pie Chart */}
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Order Status Distribution</h2>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center space-x-2 mb-6">
+            <FiShoppingCart className="w-5 h-5 text-yellow-600" />
+            <h2 className="text-xl font-semibold text-gray-900">Order Status Distribution</h2>
+          </div>
           {Object.keys(stats.statusCounts).length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
@@ -273,89 +257,85 @@ function Analytics() {
                   cy="50%"
                   labelLine={false}
                   label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={80}
+                  outerRadius={100}
                   fill="#8884d8"
                   dataKey="value"
                 >
                   {Object.entries(stats.statusCounts).map(([status], index) => {
-                    const colors = ['#3b82f6', '#eab308', '#a855f7', '#6366f1', '#10b981', '#ef4444', '#6b7280']
-                    return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+                    const statusColors = {
+                      'confirmed': '#3b82f6',
+                      'pending': '#eab308',
+                      'processing': '#a855f7',
+                      'shipped': '#6366f1',
+                      'delivered': '#10b981',
+                      'cancelled': '#ef4444',
+                      'unknown': '#6b7280'
+                    }
+                    const color = statusColors[status.toLowerCase()] || '#6b7280'
+                    return <Cell key={`cell-${index}`} fill={color} />
                   })}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(value) => `${value} order${value !== 1 ? 's' : ''}`} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <p className="text-gray-500 text-center py-8">No order data available</p>
+            <div className="flex items-center justify-center h-[300px]">
+              <p className="text-gray-500 text-sm">No order data available</p>
+            </div>
           )}
         </div>
 
-        {/* User Role Pie Chart */}
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">User Role Distribution</h2>
-          {Object.keys(stats.roleCounts).length > 0 ? (
+        {/* Top Buyers (Companies) Bar Chart */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center space-x-2 mb-6">
+            <FiBuilding className="w-5 h-5 text-yellow-600" />
+            <h2 className="text-xl font-semibold text-gray-900">Top Buyers (Companies)</h2>
+          </div>
+          {stats.topBuyers && stats.topBuyers.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={Object.entries(stats.roleCounts).map(([name, value]) => ({ name: name.charAt(0).toUpperCase() + name.slice(1), value }))}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {Object.entries(stats.roleCounts).map(([role], index) => {
-                    const colors = ['#10b981', '#3b82f6', '#6b7280', '#eab308']
-                    return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
-                  })}
-                </Pie>
-                <Tooltip />
+              <BarChart data={stats.topBuyers.map(b => ({ name: b.name.length > 20 ? b.name.substring(0, 20) + '...' : b.name, totalSpent: b.totalSpent, orderCount: b.orderCount }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis 
+                  dataKey="name" 
+                  angle={-45} 
+                  textAnchor="end" 
+                  height={100}
+                  stroke="#6b7280"
+                  style={{ fontSize: '12px' }}
+                />
+                <YAxis 
+                  stroke="#6b7280"
+                  style={{ fontSize: '12px' }}
+                  tickFormatter={(value) => `₱${value.toLocaleString()}`}
+                />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: '#fff', 
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                  }}
+                  formatter={(value, name) => {
+                    if (name === 'totalSpent') {
+                      return [`₱${value.toLocaleString()}`, 'Total Spent']
+                    }
+                    return [value, 'Orders']
+                  }}
+                />
                 <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-gray-500 text-center py-8">No user data available</p>
-          )}
-        </div>
-      </div>
-
-      {/* Bar Chart for Top Products */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Top Products by Revenue</h2>
-          {stats.topProducts.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={stats.topProducts.map(p => ({ name: p.name.length > 15 ? p.name.substring(0, 15) + '...' : p.name, revenue: p.revenue }))}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
-                <YAxis />
-                <Tooltip formatter={(value) => `₱${value.toLocaleString()}`} />
-                <Bar dataKey="revenue" fill="#f97316" />
+                <Bar 
+                  dataKey="totalSpent" 
+                  fill="#eab308"
+                  radius={[8, 8, 0, 0]}
+                  name="Total Spent"
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="text-gray-500 text-center py-8">No product sales data available</p>
-          )}
-        </div>
-
-        {/* Payment Methods Bar Chart */}
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Payment Methods Usage</h2>
-          {Object.keys(stats.paymentMethodCounts).length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={Object.entries(stats.paymentMethodCounts).map(([name, value]) => ({ name, count: value }))}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="count" fill="#8b5cf6" />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-gray-500 text-center py-8">No payment method data available</p>
+            <div className="flex items-center justify-center h-[300px]">
+              <p className="text-gray-500 text-sm">No buyer data available</p>
+            </div>
           )}
         </div>
       </div>
